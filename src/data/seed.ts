@@ -389,7 +389,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   managerPhone: '09386259720',
   instagram: 'arjah.andish3',
   workingHours: 'شنبه تا چهارشنبه ۷:۳۰ تا ۱۴:۰۰',
-  locationUrl: '',
+  locationUrl: 'https://balad.ir/p/3nigxpy3pa8WKy',
   email: 'info@arjahandish3.ir',
 };
 

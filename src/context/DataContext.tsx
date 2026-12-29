@@ -132,6 +132,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
               ...DEFAULT_SITE_SETTINGS,
               ...remoteData.siteSettings,
             };
+            if (!remoteData.siteSettings.locationUrl) {
+              remoteData.siteSettings.locationUrl =
+                DEFAULT_SITE_SETTINGS.locationUrl;
+            }
           }
           setData(remoteData);
         }
