@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
+import { makeAvatarPhoto } from '../../../lib/photo';
 import {
   faDate,
   faNumber,
@@ -47,7 +48,7 @@ function parseTerm(raw: string): Term | null {
 }
 
 export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
-  const { data, upsertGrade, upsertGrades, deleteGrade } = useData();
+  const { data, upsertGrade, upsertGrades, deleteGrade, setTeacherPhoto } = useData();
   const subjects = admin
     ? data.subjects
     : data.subjects.filter((subject) => teacher?.subjectIds.includes(subject.id));
@@ -293,6 +294,19 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
           </span>
         </div>
       </div>
+
+      {teacher && (
+        <Panel
+          title="تصویر دبیر"
+          subtitle="عکس خود را برای نمایش در پنل و فهرست‌ها آپلود کنید"
+        >
+          <TeacherPhotoCell
+            name={teacher.name}
+            photo={teacher.photo}
+            onSave={(photo) => setTeacherPhoto(teacher.id, photo)}
+          />
+        </Panel>
+      )}
 
       <div className="work-grid">
         <Panel
@@ -654,5 +668,76 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
         </div>
       </Panel>
     </div>
+  );
+}
+
+function TeacherPhotoCell({
+  name,
+  photo,
+  onSave,
+}: {
+  name: string;
+  photo?: string;
+  onSave: (photo: string | null) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      const dataUrl = await makeAvatarPhoto(file);
+      onSave(dataUrl);
+    } catch {
+      window.alert(
+        'عکس انتخاب‌شده قابل استفاده نیست یک فایل JPG، PNG یا WebP تا ۸ مگابایت انتخاب کنید',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="person-cell person-cell--photo">
+      <span className={`avatar avatar--xs${photo ? ' avatar--photo' : ''}`}>
+        {photo ? <img src={photo} alt={name} /> : name.charAt(0)}
+      </span>
+      <span>
+        <strong>{name}</strong>
+        <span className="photo-buttons">
+          <button
+            type="button"
+            className="photo-btn"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload size={12} />
+            {busy ? 'صبر کنید...' : photo ? 'تغییر عکس' : 'آپلود عکس'}
+          </button>
+          {photo && (
+            <button
+              type="button"
+              className="photo-btn photo-btn--danger"
+              onClick={() => {
+                if (window.confirm(`عکس ${name} حذف شود؟`)) onSave(null);
+              }}
+            >
+              <Trash2 size={12} />
+              حذف عکس
+            </button>
+          )}
+        </span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="visually-hidden"
+          onChange={handleFile}
+        />
+      </span>
+    </span>
   );
 }
