@@ -12,6 +12,7 @@ import {
   Images,
   LayoutDashboard,
   LogIn,
+  MapPin,
   Megaphone,
   Pin,
   PinOff,
@@ -29,6 +30,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import {
   DEMO_USERS,
+  DEFAULT_SITE_SETTINGS,
   ROLE_LABELS,
   SCHOOL,
 } from '../../data/seed';
@@ -72,6 +74,7 @@ const tabs: DashTab[] = [
   { id: 'exams', label: 'نمونه سوالات', icon: FileText },
   { id: 'media', label: 'عکس و کلیپ', icon: Images },
   { id: 'logins', label: 'گزارش ورودها', icon: LogIn },
+  { id: 'site', label: 'تنظیمات سایت', icon: MapPin },
   { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
 ];
 
@@ -110,6 +113,7 @@ export function AdminDashboard() {
       {tab === 'media' && <MediaManager />}
       {tab === 'logins' && <LoginLogPanel />}
       {tab === 'students' && <StudentsRoster />}
+      {tab === 'site' && <SiteSettingsManager />}
       {tab === 'accounts' && <AccountsSettings />}
     </DashboardLayout>
   );
@@ -1539,5 +1543,123 @@ function AccountsSettings() {
         (برای نمونه Cloudflare D1 یا Workers) راه‌اندازی شود
       </Notice>
     </div>
+  );
+}
+
+/* ----------------------------- Site settings ----------------------------- */
+
+function SiteSettingsManager() {
+  const { data, updateSiteSettings } = useData();
+  const settings = data.siteSettings ?? DEFAULT_SITE_SETTINGS;
+  const [form, setForm] = useState({
+    address: settings.address,
+    phone: settings.phone,
+    managerPhone: settings.managerPhone,
+    instagram: settings.instagram,
+    workingHours: settings.workingHours,
+    locationUrl: settings.locationUrl,
+    email: settings.email,
+  });
+  const [saved, setSaved] = useState(false);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    updateSiteSettings(form);
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 2500);
+  }
+
+  return (
+    <Panel
+      title="تنظیمات سایت"
+      subtitle="آدرس، تلفن، اینستاگرام، ساعت کاری و لوکیشن نشان/بلد را ویرایش کنید"
+    >
+      <form className="form-grid" onSubmit={handleSubmit}>
+        <label className="field field--wide">
+          <span className="field-label">آدرس</span>
+          <input
+            type="text"
+            value={form.address}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, address: event.target.value }))
+            }
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">تلفن ثابت</span>
+          <input
+            type="text"
+            value={form.phone}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, phone: event.target.value }))
+            }
+            dir="ltr"
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">تلفن مدیریت</span>
+          <input
+            type="text"
+            value={form.managerPhone}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, managerPhone: event.target.value }))
+            }
+            dir="ltr"
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">ایمیل</span>
+          <input
+            type="text"
+            value={form.email}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, email: event.target.value }))
+            }
+            dir="ltr"
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">اینستاگرام (بدون @)</span>
+          <input
+            type="text"
+            value={form.instagram}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, instagram: event.target.value }))
+            }
+            dir="ltr"
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">ساعت کاری</span>
+          <input
+            type="text"
+            value={form.workingHours}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, workingHours: event.target.value }))
+            }
+          />
+        </label>
+        <label className="field field--wide">
+          <span className="field-label">لینک لوکیشن (نشان یا بلد)</span>
+          <input
+            type="url"
+            value={form.locationUrl}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, locationUrl: event.target.value }))
+            }
+            dir="ltr"
+            placeholder="https://nshn.ir/... یا https://balad.ir/..."
+          />
+        </label>
+        <div className="form-actions">
+          <button type="submit" className="btn btn--primary">
+            ذخیرهٔ تنظیمات
+          </button>
+          {saved && (
+            <span className="form-footnote">تنظیمات ذخیره شد</span>
+          )}
+        </div>
+      </form>
+    </Panel>
   );
 }

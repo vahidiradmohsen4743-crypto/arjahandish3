@@ -6,6 +6,7 @@ import type {
   Guardian,
   SchoolClass,
   SchoolData,
+  SiteSettings,
   Student,
   Subject,
   Teacher,
@@ -382,6 +383,16 @@ const announcements: Announcement[] = [
   },
 ];
 
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  address: 'کرج ماهدشت، خیابان مطهری، نبش کوچه مطهری ۳، دبیرستان دخترانه متوسطه دوم ارجح اندیش',
+  phone: '026-37303113',
+  managerPhone: '09386259720',
+  instagram: 'arjah.andish3',
+  workingHours: 'شنبه تا چهارشنبه ۷:۳۰ تا ۱۴:۰۰',
+  locationUrl: '',
+  email: 'info@arjahandish3.ir',
+};
+
 export function createSeedData(): SchoolData {
   return {
     classes: classes.map((item) => ({ ...item })),
@@ -392,5 +403,6 @@ export function createSeedData(): SchoolData {
     grades: createGrades(),
     attendance: createAttendance(),
     announcements: announcements.map((item) => ({ ...item })),
+    siteSettings: { ...DEFAULT_SITE_SETTINGS },
   };
 }

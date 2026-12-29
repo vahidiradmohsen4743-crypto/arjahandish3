@@ -137,6 +137,16 @@ export interface User {
   profileId?: string;
 }
 
+export interface SiteSettings {
+  address: string;
+  phone: string;
+  managerPhone: string;
+  instagram: string;
+  workingHours: string;
+  locationUrl: string;
+  email: string;
+}
+
 export interface SchoolData {
   classes: SchoolClass[];
   students: Student[];
@@ -146,4 +156,5 @@ export interface SchoolData {
   grades: Grade[];
   attendance: AttendanceRecord[];
   announcements: Announcement[];
+  siteSettings: SiteSettings;
 }

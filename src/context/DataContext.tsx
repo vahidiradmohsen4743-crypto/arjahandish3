@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { createSeedData } from '../data/seed';
+import { createSeedData, DEFAULT_SITE_SETTINGS } from '../data/seed';
 import type {
   Announcement,
   AttendanceInput,
@@ -19,6 +19,7 @@ import type {
   MediaItem,
   MediaKind,
   SchoolData,
+  SiteSettings,
   Teacher,
   Term,
 } from '../types';
@@ -46,6 +47,7 @@ interface DataContextValue {
   deleteTeacher: (id: string) => void;
   setStudentPhoto: (studentId: string, photo: string | null) => void;
   setTeacherPhoto: (teacherId: string, photo: string | null) => void;
+  updateSiteSettings: (settings: Partial<SiteSettings>) => void;
   media: MediaItem[];
   addMedia: (input: { file: File; kind: MediaKind; caption: string }) => Promise<MediaItem>;
   deleteMedia: (id: string) => Promise<void>;
@@ -88,6 +90,9 @@ function loadInitialData(): SchoolData {
         Array.isArray(parsed.data.attendance) &&
         Array.isArray(parsed.data.announcements)
       ) {
+        if (!parsed.data.siteSettings) {
+          parsed.data.siteSettings = { ...DEFAULT_SITE_SETTINGS };
+        }
         return parsed.data;
       }
     }
@@ -119,7 +124,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       .then((remote) => {
         if (!active) return;
         if (remote && typeof remote === 'object') {
-          setData(remote as SchoolData);
+          const remoteData = remote as SchoolData;
+          if (!remoteData.siteSettings) {
+            remoteData.siteSettings = { ...DEFAULT_SITE_SETTINGS };
+          } else {
+            remoteData.siteSettings = {
+              ...DEFAULT_SITE_SETTINGS,
+              ...remoteData.siteSettings,
+            };
+          }
+          setData(remoteData);
         }
       })
       .catch(() => {
@@ -296,6 +310,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updateSiteSettings = useCallback(
+    (settings: Partial<SiteSettings>) => {
+      setData((prev) => ({
+        ...prev,
+        siteSettings: { ...prev.siteSettings, ...settings },
+      }));
+    },
+    [],
+  );
+
   const addMedia = useCallback(
     async ({
       file,
@@ -403,6 +427,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteTeacher,
       setStudentPhoto,
       setTeacherPhoto,
+      updateSiteSettings,
       media,
       addMedia,
       deleteMedia,
@@ -425,6 +450,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteTeacher,
       setStudentPhoto,
       setTeacherPhoto,
+      updateSiteSettings,
       media,
       addMedia,
       deleteMedia,

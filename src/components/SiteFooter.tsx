@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUp, AtSign, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { Logo } from './Logo';
-import { SCHOOL } from '../data/seed';
+import { DEFAULT_SITE_SETTINGS, SCHOOL } from '../data/seed';
+import { useData } from '../context/DataContext';
 
 const quickLinks: Array<{ label: string; href?: string; to?: string }> = [
   { href: '#about', label: 'دربارهٔ مدرسه' },
@@ -21,6 +22,8 @@ const portalLinks = [
 
 export function SiteFooter() {
   const { pathname } = useLocation();
+  const { data } = useData();
+  const settings = data?.siteSettings ?? DEFAULT_SITE_SETTINGS;
   const onHome = pathname === '/';
   const anchor = (href: string) => (onHome ? href : `/${href}`);
 
@@ -63,22 +66,55 @@ export function SiteFooter() {
           <h3>ارتباط با ما</h3>
           <p>
             <MapPin size={17} />
-            <span>{SCHOOL.address}</span>
+            <span>{settings.address}</span>
           </p>
           <p>
             <Phone size={17} />
-            <span dir="ltr">{SCHOOL.phone}</span>
+            <span dir="ltr">{settings.phone}</span>
           </p>
+          {settings.managerPhone && (
+            <p>
+              <Phone size={17} />
+              <span>
+                مدیریت <span dir="ltr">{settings.managerPhone}</span>
+              </span>
+            </p>
+          )}
           <p>
             <Mail size={17} />
-            <a href={`mailto:${SCHOOL.email}`} dir="ltr">
-              {SCHOOL.email}
+            <a href={`mailto:${settings.email}`} dir="ltr">
+              {settings.email}
             </a>
           </p>
           <p>
             <Clock size={17} />
-            <span>شنبه تا چهارشنبه، ۷:۳۰ تا ۱۴:۳۰</span>
+            <span>{settings.workingHours}</span>
           </p>
+          {settings.instagram && (
+            <p>
+              <AtSign size={17} />
+              <a
+                href={`https://instagram.com/${settings.instagram.replace(/^@/, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+              >
+                @{settings.instagram.replace(/^@/, '')}
+              </a>
+            </p>
+          )}
+          {settings.locationUrl && (
+            <p>
+              <MapPin size={17} />
+              <a
+                href={settings.locationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                مشاهدهٔ لوکیشن
+              </a>
+            </p>
+          )}
         </div>
       </div>
 
