@@ -138,7 +138,7 @@ export function GradeTable({ studentId }: { studentId: string }) {
       <div className="empty-state">
         <BookOpen size={30} />
         <strong>هنوز نمره‌ای ثبت نشده است</strong>
-        <p>نمره‌های ثبت‌شده توسط دبیران در این بخش نمایش داده می‌شود.</p>
+        <p>نمره‌های ثبت‌شده توسط دبیران در این بخش نمایش داده می‌شود</p>
       </div>
     );
   }
@@ -305,7 +305,7 @@ export function AttendancePanel({ studentId }: { studentId: string }) {
         <div className="empty-state">
           <CalendarCheck size={30} />
           <strong>موردی در این دسته نیست</strong>
-          <p>برای دیدن همهٔ روزها، فیلتر «همه» را انتخاب کنید.</p>
+          <p>برای دیدن همهٔ روزها، فیلتر «همه» را انتخاب کنید</p>
         </div>
       ) : (
         <div className="table-wrap attendance-table-wrap">
@@ -359,7 +359,7 @@ export function AnnouncementList({
       <div className="empty-state">
         <Info size={30} />
         <strong>اطلاعیه‌ای منتشر نشده است</strong>
-        <p>اطلاعیه‌های جدید مدرسه در این بخش نمایش داده می‌شود.</p>
+        <p>اطلاعیه‌های جدید مدرسه در این بخش نمایش داده می‌شود</p>
       </div>
     );
   }
@@ -423,8 +423,8 @@ export function OverviewPanel({
     role === 'student' ? `سلام، ${firstName}!` : `سلام، ${viewerFirstName} عزیز`;
   const intro =
     role === 'student'
-      ? 'امروز یک قدم دیگر به آینده‌ای که طراحی می‌کنی نزدیک‌تر شدی. خلاصهٔ مسیرت را اینجا ببین.'
-      : `گزارش تحصیلی ${student.name} را یک‌جا ببینید و از پیشرفت او باخبر باشید.`;
+      ? 'امروز یک قدم دیگر به آینده‌ای که طراحی می‌کنی نزدیک‌تر شدی خلاصهٔ مسیرت را اینجا ببین'
+      : `گزارش تحصیلی ${student.name} را یک‌جا ببینید و از پیشرفت او باخبر باشید`;
 
   return (
     <div className="overview">

@@ -127,7 +127,7 @@ function AdminOverview({
           <h2>تصویر کلی مدرسه</h2>
           <p>
             {adminName} عزیز، وضعیت کلی نمره‌ها، حضور و غیاب و اطلاعیه‌های مدرسه
-            را از اینجا مدیریت کنید.
+            را از اینجا مدیریت کنید
           </p>
         </div>
         <div className="page-head-chips">
@@ -300,13 +300,13 @@ function AnnouncementsManager() {
     event.preventDefault();
     setMessage(null);
     if (title.trim().length < 3) {
-      setMessage({ tone: 'warning', text: 'عنوان اطلاعیه باید حداقل ۳ نویسه باشد.' });
+      setMessage({ tone: 'warning', text: 'عنوان اطلاعیه باید حداقل ۳ نویسه باشد' });
       return;
     }
     if (body.trim().length < 10) {
       setMessage({
         tone: 'warning',
-        text: 'متن اطلاعیه باید حداقل ۱۰ نویسه باشد.',
+        text: 'متن اطلاعیه باید حداقل ۱۰ نویسه باشد',
       });
       return;
     }
@@ -319,7 +319,7 @@ function AnnouncementsManager() {
     });
     setMessage({
       tone: 'success',
-      text: `اطلاعیهٔ «${title.trim()}» منتشر شد و در صفحه اصلی و پنل‌ها نمایش داده می‌شود.`,
+      text: `اطلاعیهٔ «${title.trim()}» منتشر شد و در صفحه اصلی و پنل‌ها نمایش داده می‌شود`,
     });
     setTitle('');
     setBody('');
@@ -336,9 +336,9 @@ function AnnouncementsManager() {
           </span>
           <h2>اطلاعیه‌های مدرسه</h2>
           <p>
-            اطلاعیهٔ تازه بنویسید یا اطلاعیه‌های موجود را سنجاق و حذف کنید.
+            اطلاعیهٔ تازه بنویسید یا اطلاعیه‌های موجود را سنجاق و حذف کنید
             تغییرها بلافاصله در صفحهٔ اصلی و پنل دانش‌آموزان، دبیران و اولیا
-            دیده می‌شوند.
+            دیده می‌شوند
           </p>
         </div>
         <div className="page-head-chips">
@@ -400,7 +400,7 @@ function AnnouncementsManager() {
               />
               <span>
                 <strong>سنجاق کردن اطلاعیه</strong>
-                <small>اطلاعیه‌های سنجاق‌شده بالای فهرست نمایش داده می‌شوند.</small>
+                <small>اطلاعیه‌های سنجاق‌شده بالای فهرست نمایش داده می‌شوند</small>
               </span>
             </label>
 
@@ -463,7 +463,7 @@ function AnnouncementsManager() {
               <div className="empty-state">
                 <Megaphone size={30} />
                 <strong>هنوز اطلاعیه‌ای منتشر نشده است</strong>
-                <p>نخستین اطلاعیه را از فرم کنار منتشر کنید.</p>
+                <p>نخستین اطلاعیه را از فرم کنار منتشر کنید</p>
               </div>
             )}
           </div>
@@ -492,8 +492,8 @@ function StudentsRoster() {
           </span>
           <h2>فهرست دانش‌آموزان مدرسه</h2>
           <p>
-            اطلاعات کلاس، ولی، معدل و حضور هر دانش‌آموز را ببینید. نمره‌ها و
-            حضور و غیاب توسط دبیران ثبت می‌شوند.
+            اطلاعات کلاس، ولی، معدل و حضور هر دانش‌آموز را ببینید نمره‌ها و
+            حضور و غیاب توسط دبیران ثبت می‌شوند
           </p>
         </div>
         <div className="page-head-chips">
@@ -623,7 +623,7 @@ function AccountsSettings() {
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-    setMessage({ tone: 'success', text: 'نسخهٔ پشتیبان JSON دریافت شد.' });
+    setMessage({ tone: 'success', text: 'نسخهٔ پشتیبان JSON دریافت شد' });
   }
 
   function handleReset() {
@@ -635,7 +635,7 @@ function AccountsSettings() {
       resetData();
       setMessage({
         tone: 'success',
-        text: 'داده‌های نمایشی به حالت اولیه برگشت.',
+        text: 'داده‌های نمایشی به حالت اولیه برگشت',
       });
     }
   }
@@ -650,8 +650,8 @@ function AccountsSettings() {
           </span>
           <h2>حساب‌های نمایشی و داده‌ها</h2>
           <p>
-            این بخش برای آزمودن نقش‌های مختلف و مدیریت داده‌های نسخهٔ نمایشی است.
-            برای راه‌اندازی واقعی، به سرور، پایگاه داده و ورود امن نیاز دارید.
+            این بخش برای آزمودن نقش‌های مختلف و مدیریت داده‌های نسخهٔ نمایشی است
+            برای راه‌اندازی واقعی، به سرور، پایگاه داده و ورود امن نیاز دارید
           </p>
         </div>
       </div>
@@ -715,7 +715,7 @@ function AccountsSettings() {
         </div>
         <div className="panel-footnote">
           <CheckCircle2 size={15} />
-          رمز همهٔ حساب‌ها برای سادگی آزمایش، 12345678 است.
+          رمز همهٔ حساب‌ها برای سادگی آزمایش، 12345678 است
         </div>
       </Panel>
 
@@ -730,7 +730,7 @@ function AccountsSettings() {
             {' '}
             <strong>{faNumber(counts.grades, 'integer')}</strong> نمره،{' '}
             <strong>{faNumber(counts.attendance, 'integer')}</strong> ثبت حضور و{' '}
-            <strong>{faNumber(counts.announcements, 'integer')}</strong> اطلاعیه.
+            <strong>{faNumber(counts.announcements, 'integer')}</strong> اطلاعیه
           </p>
           <button type="button" className="btn btn--ink" onClick={downloadBackup}>
             <Download size={18} />
@@ -747,8 +747,8 @@ function AccountsSettings() {
             <AlertTriangle size={22} />
             <p>
               با بازنشانی، همهٔ نمره‌ها و حضور و غیاب‌هایی که در این مرورگر ثبت
-              کرده‌اید پاک می‌شوند و داده‌های نمونهٔ اولیه برمی‌گردند. این کار
-              برگشت‌پذیر نیست.
+              کرده‌اید پاک می‌شوند و داده‌های نمونهٔ اولیه برمی‌گردند این کار
+              برگشت‌پذیر نیست
             </p>
           </div>
           <button type="button" className="btn btn--danger" onClick={handleReset}>
@@ -759,9 +759,9 @@ function AccountsSettings() {
       </div>
 
       <Notice tone="warning">
-        این سامانه در حال حاضر یک نسخهٔ نمایشیِ سمت مرورگر است. برای ثبت واقعی
+        این سامانه در حال حاضر یک نسخهٔ نمایشیِ سمت مرورگر است برای ثبت واقعی
         نمره و اطلاعات دانش‌آموزان، باید احراز هویت امن و پایگاه دادهٔ سروری
-        (برای نمونه Cloudflare D1 یا Workers) راه‌اندازی شود.
+        (برای نمونه Cloudflare D1 یا Workers) راه‌اندازی شود
       </Notice>
     </div>
   );

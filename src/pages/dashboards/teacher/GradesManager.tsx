@@ -91,14 +91,14 @@ export function GradesManager({ teacher }: GradesManagerProps) {
   function handleSubmit() {
     setMessage(null);
     if (!studentId || !subjectId) {
-      setMessage({ tone: 'warning', text: 'کلاس، دانش‌آموز و درس را انتخاب کنید.' });
+      setMessage({ tone: 'warning', text: 'کلاس، دانش‌آموز و درس را انتخاب کنید' });
       return;
     }
     const parsed = parseScore(score);
     if (parsed === null) {
       setMessage({
         tone: 'warning',
-        text: 'نمره باید عددی بین ۰ تا ۲۰ باشد؛ مثلاً ۱۸٫۵.',
+        text: 'نمره باید عددی بین ۰ تا ۲۰ باشد؛ مثلاً ۱۸٫۵',
       });
       return;
     }
@@ -148,7 +148,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
     };
     reader.onerror = () => {
       setCsvMessage(null);
-      setCsvErrors(['خواندن فایل ممکن نشد. دوباره تلاش کنید.']);
+      setCsvErrors(['خواندن فایل ممکن نشد دوباره تلاش کنید']);
     };
     reader.readAsText(file, 'utf-8');
     event.target.value = '';
@@ -166,7 +166,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
 
     if (lines.length === 0) {
       setCsvMessage(null);
-      setCsvErrors(['فایل خالی است. یک فایل CSV با ستون‌های خواسته‌شده بسازید.']);
+      setCsvErrors(['فایل خالی است یک فایل CSV با ستون‌های خواسته‌شده بسازید']);
       return;
     }
 
@@ -182,7 +182,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
       if (index === 0 && /student|کد|دانش/i.test(cells[0])) return;
 
       if (cells.length < 4) {
-        errors.push(`خط ${lineNumber}: ستون‌های کافی وجود ندارد.`);
+        errors.push(`خط ${lineNumber}: ستون‌های کافی وجود ندارد`);
         return;
       }
 
@@ -193,7 +193,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
           item.name === studentKey,
       );
       if (!student) {
-        errors.push(`خط ${lineNumber}: دانش‌آموز «${studentKey}» پیدا نشد.`);
+        errors.push(`خط ${lineNumber}: دانش‌آموز «${studentKey}» پیدا نشد`);
         return;
       }
 
@@ -204,7 +204,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
       );
       if (!subject) {
         errors.push(
-          `خط ${lineNumber}: درس «${subjectKey}» برای شما تعریف نشده است.`,
+          `خط ${lineNumber}: درس «${subjectKey}» برای شما تعریف نشده است`,
         );
         return;
       }
@@ -212,14 +212,14 @@ export function GradesManager({ teacher }: GradesManagerProps) {
       const parsedTerm = parseTerm(termKey);
       if (!parsedTerm) {
         errors.push(
-          `خط ${lineNumber}: نیمسال «${termKey}» شناخته نشد. از term1 یا term2 استفاده کنید.`,
+          `خط ${lineNumber}: نیمسال «${termKey}» شناخته نشد از term1 یا term2 استفاده کنید`,
         );
         return;
       }
 
       const parsedScore = parseScore(scoreKey);
       if (parsedScore === null) {
-        errors.push(`خط ${lineNumber}: نمره باید بین ۰ تا ۲۰ باشد.`);
+        errors.push(`خط ${lineNumber}: نمره باید بین ۰ تا ۲۰ باشد`);
         return;
       }
 
@@ -236,7 +236,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
     if (inputs.length === 0) {
       setCsvMessage(null);
       setCsvErrors(
-        errors.length > 0 ? errors : ['هیچ ردیف معتبری در فایل پیدا نشد.'],
+        errors.length > 0 ? errors : ['هیچ ردیف معتبری در فایل پیدا نشد'],
       );
       return;
     }
@@ -248,7 +248,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
     const result = upsertGrades([...unique.values()]);
     setCsvErrors(errors);
     setCsvMessage(
-      `${faNumber(result.added, 'integer')} نمره ثبت شد و ${faNumber(result.updated, 'integer')} نمره به‌روزرسانی شد.`,
+      `${faNumber(result.added, 'integer')} نمره ثبت شد و ${faNumber(result.updated, 'integer')} نمره به‌روزرسانی شد`,
     );
   }
 
@@ -274,8 +274,8 @@ export function GradesManager({ teacher }: GradesManagerProps) {
           </span>
           <h2>ثبت و مدیریت نمره‌ها</h2>
           <p>
-            نمره را دستی ثبت کن یا فایل CSV را یک‌جا الحاق کن. نمرهٔ هر درس در
-            هر نیمسال یکتا است؛ ثبت دوباره، همان نمره را به‌روزرسانی می‌کند.
+            نمره را دستی ثبت کن یا فایل CSV را یک‌جا الحاق کن نمرهٔ هر درس در
+            هر نیمسال یکتا است؛ ثبت دوباره، همان نمره را به‌روزرسانی می‌کند
           </p>
         </div>
         <div className="page-head-chips">
@@ -379,7 +379,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
               <Info size={15} />
               نمرهٔ فعلی {selectedSubject?.name} برای {selectedStudent?.name} در
               این نیمسال: <strong>{faScore(existing.score)}</strong>. ثبت دوباره
-              آن را به‌روزرسانی می‌کند.
+              آن را به‌روزرسانی می‌کند
             </p>
           )}
 
@@ -415,8 +415,8 @@ export function GradesManager({ teacher }: GradesManagerProps) {
             </span>
             <strong>فایل نمرات را اینجا انتخاب کنید</strong>
             <p>
-              فایل با کدگذاری UTF-8 ساخته شود. جداکنندهٔ کاما، نقطه‌ویرگول یا
-              تب پذیرفته می‌شود.
+              فایل با کدگذاری UTF-8 ساخته شود جداکنندهٔ کاما، نقطه‌ویرگول یا
+              تب پذیرفته می‌شود
             </p>
             <div className="csv-actions">
               <button
@@ -468,7 +468,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
             <Notice tone="success">
               {csvMessage}
               {csvErrors.length > 0 &&
-                ` ${faNumber(csvErrors.length, 'integer')} ردیف نامعتبر نادیده گرفته شد.`}
+                ` ${faNumber(csvErrors.length, 'integer')} ردیف نامعتبر نادیده گرفته شد`}
             </Notice>
           )}
           {csvErrors.length > 0 && (
@@ -539,7 +539,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
           <div className="empty-state">
             <ClipboardList size={30} />
             <strong>نمره‌ای با این فیلترها پیدا نشد</strong>
-            <p>فیلترها را تغییر دهید یا نخستین نمره را ثبت کنید.</p>
+            <p>فیلترها را تغییر دهید یا نخستین نمره را ثبت کنید</p>
           </div>
         ) : (
           <div className="table-wrap">
@@ -638,7 +638,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
         )}
         <div className="panel-footnote">
           <CheckCircle2 size={15} />
-          نمره‌های ثبت‌شده بلافاصله در پنل دانش‌آموز و اولیا دیده می‌شوند.
+          نمره‌های ثبت‌شده بلافاصله در پنل دانش‌آموز و اولیا دیده می‌شوند
         </div>
       </Panel>
     </div>

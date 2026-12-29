@@ -98,7 +98,7 @@ export function AttendanceManager() {
 
   function handleSave() {
     if (classList.length === 0) {
-      setMessage({ tone: 'warning', text: 'دانش‌آموزی در این کلاس نیست.' });
+      setMessage({ tone: 'warning', text: 'دانش‌آموزی در این کلاس نیست' });
       return;
     }
     const records: AttendanceInput[] = classList.map((student) => ({
@@ -112,10 +112,10 @@ export function AttendanceManager() {
       tone: 'success',
       text:
         result.added > 0 && result.updated > 0
-          ? `حضور و غیاب ${faDate(date)} ذخیره شد: ${faNumber(result.added, 'integer')} روز جدید و ${faNumber(result.updated, 'integer')} ثبت به‌روزرسانی‌شده.`
+          ? `حضور و غیاب ${faDate(date)} ذخیره شد: ${faNumber(result.added, 'integer')} روز جدید و ${faNumber(result.updated, 'integer')} ثبت به‌روزرسانی‌شده`
           : result.added > 0
-            ? `حضور و غیاب ${faDate(date)} برای ${faNumber(result.added, 'integer')} دانش‌آموز ثبت شد.`
-            : `حضور و غیاب ${faDate(date)} برای ${faNumber(result.updated, 'integer')} دانش‌آموز به‌روزرسانی شد.`,
+            ? `حضور و غیاب ${faDate(date)} برای ${faNumber(result.added, 'integer')} دانش‌آموز ثبت شد`
+            : `حضور و غیاب ${faDate(date)} برای ${faNumber(result.updated, 'integer')} دانش‌آموز به‌روزرسانی شد`,
     });
   }
 
@@ -130,7 +130,7 @@ export function AttendanceManager() {
           <h2>ثبت حضور و غیاب کلاس</h2>
           <p>
             تاریخ و کلاس را انتخاب کنید، وضعیت هر دانش‌آموز را مشخص کنید و یک‌جا
-            ذخیره کنید. نتیجه همان لحظه در پنل اولیا دیده می‌شود.
+            ذخیره کنید نتیجه همان لحظه در پنل اولیا دیده می‌شود
           </p>
         </div>
         <div className="page-head-chips">
@@ -200,8 +200,8 @@ export function AttendanceManager() {
           })}
           <span className="att-existing">
             {existingCount > 0
-              ? 'برای این تاریخ قبلاً ثبت شده است؛ ذخیرهٔ دوباره آن را به‌روزرسانی می‌کند.'
-              : 'برای این تاریخ هنوز چیزی ثبت نشده است.'}
+              ? 'برای این تاریخ قبلاً ثبت شده است؛ ذخیرهٔ دوباره آن را به‌روزرسانی می‌کند'
+              : 'برای این تاریخ هنوز چیزی ثبت نشده است'}
           </span>
         </div>
 

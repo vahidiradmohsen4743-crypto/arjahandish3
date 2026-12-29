@@ -59,7 +59,7 @@ export function Login() {
     event.preventDefault();
     setError('');
     if (!username.trim() || !password) {
-      setError('نام کاربری و رمز عبور را وارد کنید.');
+      setError('نام کاربری و رمز عبور را وارد کنید');
       return;
     }
     const message = login(username, password, role);
@@ -95,14 +95,14 @@ export function Login() {
           </div>
           <h1>ورود به سامانه</h1>
           <p className="login-intro">
-            نقش خود را انتخاب کنید تا وارد فضای مخصوصتان شوید.
+            نقش خود را انتخاب کنید تا وارد فضای مخصوصتان شوید
           </p>
 
           {user && (
             <div className="login-session" role="status">
               <span>
                 شما با حساب <strong>{user.name}</strong> ({ROLE_LABELS[user.role]})
-                وارد شده‌اید.
+                وارد شده‌اید
               </span>
               <Link to={ROLE_HOME[user.role]} className="text-link">
                 رفتن به پنل
@@ -213,7 +213,7 @@ export function Login() {
 
           <p className="login-note">
             این نسخهٔ نمایشی است؛ اطلاعات فقط در مرورگر همین دستگاه ذخیره می‌شود
-            و برای به‌کارگیری واقعی، سامانه به سرور و احراز هویت امن نیاز دارد.
+            و برای به‌کارگیری واقعی، سامانه به سرور و احراز هویت امن نیاز دارد
           </p>
         </div>
       </div>
@@ -232,11 +232,11 @@ export function Login() {
           <h2>
             آینده را
             <br />
-            از همین‌جا طراحی کن.
+            از همین‌جا طراحی کن
           </h2>
           <p>
             یک فضای امن برای دیدن پیشرفت، ثبت نمره‌ها و همراهی روزانهٔ خانه و
-            مدرسه.
+            مدرسه
           </p>
         </div>
 

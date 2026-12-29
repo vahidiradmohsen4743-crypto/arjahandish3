@@ -48,10 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         (item) => item.username.toLowerCase() === normalized,
       );
       if (!found || found.password !== password) {
-        return 'نام کاربری یا رمز عبور درست نیست.';
+        return 'نام کاربری یا رمز عبور درست نیست';
       }
       if (found.role !== role) {
-        return 'این حساب کاربری به نقش انتخاب‌شده تعلق ندارد. نقش درست را انتخاب کنید.';
+        return 'این حساب کاربری به نقش انتخاب‌شده تعلق ندارد نقش درست را انتخاب کنید';
       }
       setUser(found);
       persist(found);

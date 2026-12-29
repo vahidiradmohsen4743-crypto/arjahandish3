@@ -22,7 +22,7 @@ export function SiteHeader() {
         <div className="container top-strip-inner">
           <span className="top-strip-pill">پذیرش</span>
           <span>
-            ثبت‌نام پایه دهم، سال تحصیلی {SCHOOL.year} آغاز شد.
+            ثبت‌نام پایه دهم، سال تحصیلی {SCHOOL.year} آغاز شد
           </span>
           <a href="#cta" className="top-strip-link">
             درخواست بازدید
