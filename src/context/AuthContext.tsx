@@ -16,6 +16,7 @@ import {
 import type { Role, User } from '../types';
 
 const SESSION_KEY = 'arja-andish-session-v1';
+const ACCOUNTS_KEY = 'arja-andish-admin-accounts-v1';
 
 interface AuthContextValue {
   user: User | null;
@@ -23,14 +24,51 @@ interface AuthContextValue {
   quickLogin: (role: Role) => User | null;
   logout: () => void;
   loginLog: LoginRecord[];
+  registerAdmin: (input: {
+    username: string;
+    password: string;
+    name?: string;
+  }) => string | null;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function readAdminAccounts(): User[] {
+  try {
+    const raw = window.localStorage.getItem(ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is User =>
+        !!item &&
+        typeof item === 'object' &&
+        typeof (item as User).id === 'string' &&
+        typeof (item as User).username === 'string' &&
+        typeof (item as User).password === 'string' &&
+        (item as User).role === 'admin',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function readAllUsers(): User[] {
+  return [...DEMO_USERS, ...readAdminAccounts()];
+}
+
+function saveAdminAccounts(accounts: User[]) {
+  try {
+    window.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // Storage full or blocked: the account still works for this tab.
+  }
+}
+
 function readSession(): User | null {
   try {
     const id = window.localStorage.getItem(SESSION_KEY);
-    return DEMO_USERS.find((user) => user.id === id) ?? null;
+    return readAllUsers().find((user) => user.id === id) ?? null;
   } catch {
     return null;
   }
@@ -67,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     (username: string, password: string, role: Role): string | null => {
       const normalized = username.trim().toLowerCase();
-      const found = DEMO_USERS.find(
+      const found = readAllUsers().find(
         (item) => item.username.toLowerCase() === normalized,
       );
       if (!found || found.password !== password) {
@@ -96,14 +134,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist, recordLogin],
   );
 
+  const registerAdmin = useCallback(
+    ({
+      username,
+      password,
+      name,
+    }: {
+      username: string;
+      password: string;
+      name?: string;
+    }): string | null => {
+      const normalized = username.trim().toLowerCase();
+      if (
+        readAllUsers().some((item) => item.username.toLowerCase() === normalized)
+      ) {
+        return 'این نام کاربری قبلاً ثبت شده است نام کاربری دیگری انتخاب کنید';
+      }
+      const account: User = {
+        id: `u-${Date.now()}`,
+        username: normalized,
+        password,
+        role: 'admin',
+        name: name?.trim() || 'مدیر سایت',
+        title: 'مدیر سایت',
+      };
+      saveAdminAccounts([...readAdminAccounts(), account]);
+      setUser(account);
+      persist(account);
+      recordLogin(account);
+      return null;
+    },
+    [persist, recordLogin],
+  );
+
   const logout = useCallback(() => {
     setUser(null);
     persist(null);
   }, [persist]);
 
   const value = useMemo(
-    () => ({ user, login, quickLogin, logout, loginLog }),
-    [user, login, quickLogin, logout, loginLog],
+    () => ({ user, login, quickLogin, logout, loginLog, registerAdmin }),
+    [user, login, quickLogin, logout, loginLog, registerAdmin],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
