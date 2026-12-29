@@ -74,6 +74,19 @@ export interface Announcement {
   pinned: boolean;
 }
 
+export type MediaKind = 'image' | 'video';
+
+export interface MediaItem {
+  id: string;
+  kind: MediaKind;
+  caption: string;
+  date: string;
+  src: string;
+  name: string;
+  size: number;
+  mime: string;
+}
+
 export interface User {
   id: string;
   username: string;

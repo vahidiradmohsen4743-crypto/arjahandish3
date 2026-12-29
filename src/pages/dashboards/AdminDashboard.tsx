@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  Film,
+  ImagePlus,
+  Images,
   LayoutDashboard,
   Megaphone,
   Pin,
@@ -17,6 +20,7 @@ import {
   ShieldCheck,
   Trash2,
   TrendingUp,
+  Upload,
   UsersRound,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -49,7 +53,7 @@ import {
   Panel,
   StatCard,
 } from '../../components/dashboard/ui';
-import type { Role } from '../../types';
+import type { MediaItem, Role } from '../../types';
 import { AttendanceManager } from './teacher/AttendanceManager';
 import { GradesManager } from './teacher/GradesManager';
 
@@ -60,6 +64,7 @@ const tabs: DashTab[] = [
   { id: 'teachers', label: 'دبیران', icon: Presentation },
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
   { id: 'announcements', label: 'مدیریت اطلاعیه‌ها', icon: Megaphone },
+  { id: 'media', label: 'عکس و کلیپ', icon: Images },
   { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
 ];
 
@@ -94,6 +99,7 @@ export function AdminDashboard() {
       {tab === 'attendance' && <AttendanceManager admin />}
       {tab === 'teachers' && <TeachersManager />}
       {tab === 'announcements' && <AnnouncementsManager />}
+      {tab === 'media' && <MediaManager />}
       {tab === 'students' && <StudentsRoster />}
       {tab === 'accounts' && <AccountsSettings />}
     </DashboardLayout>
@@ -227,6 +233,16 @@ function AdminOverview({
           <span>
             <strong>مدیریت دبیران</strong>
             <small>افزودن دبیر تازه یا حذف دبیر</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('media')}>
+          <span className="quick-icon quick-icon--teal">
+            <Images size={21} />
+          </span>
+          <span>
+            <strong>عکس و کلیپ‌های سایت</strong>
+            <small>افزودن عکس یا کلیپ و حذف آن‌ها از گالری صفحه اصلی</small>
           </span>
           <ArrowLeft size={17} />
         </button>
@@ -849,6 +865,302 @@ function TeachersManager() {
               </table>
             </div>
           )}
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- Media manager ------------------------------- */
+
+function formatMediaSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${faNumber(Math.round((bytes / (1024 * 1024)) * 10) / 10, 'all')} مگابایت`;
+  }
+  return `${faNumber(Math.max(1, Math.round(bytes / 1024)), 'integer')} کیلوبایت`;
+}
+
+function MediaManager() {
+  const { media, addMedia, deleteMedia } = useData();
+  const [kind, setKind] = useState<'image' | 'video'>('image');
+  const [caption, setCaption] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'warning';
+    text: string;
+  } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!file) {
+      setPreview('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  function chooseKind(next: 'image' | 'video') {
+    setKind(next);
+    setFile(null);
+    setMessage(null);
+    if (fileRef.current) fileRef.current.value = '';
+  }
+
+  function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0] ?? null;
+    setMessage(null);
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+    const validType =
+      kind === 'image'
+        ? selected.type.startsWith('image/')
+        : selected.type.startsWith('video/');
+    if (!validType) {
+      setFile(null);
+      event.target.value = '';
+      setMessage({
+        tone: 'warning',
+        text:
+          kind === 'image'
+            ? 'فایل انتخاب‌شده عکس نیست یک فایل JPG، PNG یا WebP انتخاب کنید'
+            : 'فایل انتخاب‌شده کلیپ نیست یک فایل MP4 یا WebM انتخاب کنید',
+      });
+      return;
+    }
+    const maxSize = kind === 'image' ? 8 * 1024 * 1024 : 80 * 1024 * 1024;
+    if (selected.size > maxSize) {
+      setFile(null);
+      event.target.value = '';
+      setMessage({
+        tone: 'warning',
+        text:
+          kind === 'image'
+            ? 'حجم عکس بیشتر از ۸ مگابایت است یک عکس سبک‌تر انتخاب کنید'
+            : 'حجم کلیپ بیشتر از ۸۰ مگابایت است یک کلیپ کوتاه‌تر انتخاب کنید',
+      });
+      return;
+    }
+    setFile(selected);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    if (!file) {
+      setMessage({ tone: 'warning', text: 'اول یک عکس یا کلیپ انتخاب کنید' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await addMedia({ file, kind, caption: caption.trim() });
+      setMessage({
+        tone: 'success',
+        text:
+          kind === 'image'
+            ? 'عکس به گالری صفحه اصلی اضافه شد'
+            : 'کلیپ به گالری صفحه اصلی اضافه شد',
+      });
+      setCaption('');
+      setFile(null);
+      if (fileRef.current) fileRef.current.value = '';
+    } catch {
+      setMessage({
+        tone: 'warning',
+        text: 'ذخیرهٔ فایل در این مرورگر ممکن نشد فایل کوچک‌تری انتخاب کنید',
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(item: MediaItem) {
+    if (
+      !window.confirm(
+        `${item.kind === 'image' ? 'عکس' : 'کلیپ'} «${item.caption || item.name}» از گالری حذف شود؟`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await deleteMedia(item.id);
+      setMessage({ tone: 'success', text: 'از گالری صفحه اصلی حذف شد' });
+    } catch {
+      setMessage({ tone: 'warning', text: 'حذف ممکن نشد دوباره تلاش کنید' });
+    }
+  }
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            مدیریت محتوای سایت
+          </span>
+          <h2>عکس‌ها و کلیپ‌های مدرسه</h2>
+          <p>
+            عکس یا کلیپ تازه اضافه کنید تا در بخش «گالری مدرسه» صفحه اصلی
+            نمایش داده شود برای هر مورد یک جملهٔ کوتاه هم می‌توانید بنویسید
+            برای جمله‌ها و اطلاعیه‌ها از تب «مدیریت اطلاعیه‌ها» استفاده کنید
+          </p>
+        </div>
+        <div className="page-head-chips">
+          <span className="soft-chip">
+            <Images size={15} />
+            {faNumber(media.length, 'integer')} مورد در گالری
+          </span>
+          <a href="/#gallery" target="_blank" rel="noopener noreferrer" className="text-link">
+            مشاهده در صفحه اصلی
+            <ArrowLeft size={15} />
+          </a>
+        </div>
+      </div>
+
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      <div className="work-grid">
+        <Panel
+          title="افزودن عکس یا کلیپ"
+          subtitle="نوع محتوا و فایل را انتخاب کنید و یک جملهٔ کوتاه بنویسید"
+          action={
+            <span className="panel-icon panel-icon--coral">
+              <ImagePlus size={19} />
+            </span>
+          }
+        >
+          <form className="admin-form" onSubmit={handleSubmit} noValidate>
+            <div className="field">
+              <span className="field-label">نوع محتوا</span>
+              <div className="media-kind-toggle" role="group" aria-label="نوع محتوا">
+                <button
+                  type="button"
+                  className={kind === 'image' ? 'is-active' : ''}
+                  aria-pressed={kind === 'image'}
+                  onClick={() => chooseKind('image')}
+                >
+                  <ImagePlus size={17} />
+                  عکس
+                </button>
+                <button
+                  type="button"
+                  className={kind === 'video' ? 'is-active' : ''}
+                  aria-pressed={kind === 'video'}
+                  onClick={() => chooseKind('video')}
+                >
+                  <Film size={17} />
+                  کلیپ
+                </button>
+              </div>
+            </div>
+
+            <label className="field">
+              <span className="field-label">
+                {kind === 'image' ? 'فایل عکس' : 'فایل کلیپ'}
+              </span>
+              <div className="media-picker">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept={kind === 'image' ? 'image/*' : 'video/*'}
+                  onChange={handleFile}
+                />
+                <small className="muted">
+                  {kind === 'image'
+                    ? 'JPG، PNG یا WebP تا ۸ مگابایت'
+                    : 'MP4 یا WebM تا ۸۰ مگابایت؛ کلیپ کوتاه انتخاب کنید'}
+                </small>
+                {file && (
+                  <small className="muted">
+                    {file.name} · {formatMediaSize(file.size)}
+                  </small>
+                )}
+                {preview && (
+                  <div className="media-preview">
+                    {kind === 'image' ? (
+                      <img src={preview} alt="پیش‌نمایش عکس" />
+                    ) : (
+                      <video src={preview} controls preload="metadata" playsInline />
+                    )}
+                  </div>
+                )}
+              </div>
+            </label>
+
+            <label className="field">
+              <span className="field-label">جمله یا توضیح (اختیاری)</span>
+              <input
+                type="text"
+                value={caption}
+                onChange={(event) => setCaption(event.target.value)}
+                placeholder="مثلاً جشن یلدا در حیاط مدرسه"
+                maxLength={140}
+              />
+            </label>
+
+            <button type="submit" className="btn btn--primary" disabled={busy}>
+              <Upload size={18} />
+              {busy ? 'در حال ذخیره...' : 'افزودن به گالری'}
+            </button>
+          </form>
+        </Panel>
+
+        <Panel
+          title="گالری فعلی"
+          subtitle="در بخش «گالری مدرسه» صفحه اصلی نمایش داده می‌شود"
+        >
+          {media.length === 0 ? (
+            <div className="empty-state">
+              <Images size={30} />
+              <strong>هنوز عکس یا کلیپی اضافه نشده است</strong>
+              <p>نخستین عکس یا کلیپ را از فرم کنار اضافه کنید</p>
+            </div>
+          ) : (
+            <div className="media-list">
+              {media.map((item) => (
+                <article className="media-item" key={item.id}>
+                  <div className="media-thumb">
+                    {item.kind === 'image' ? (
+                      <img src={item.src} alt={item.caption || 'عکس مدرسه'} />
+                    ) : (
+                      <video src={item.src} preload="metadata" muted playsInline />
+                    )}
+                  </div>
+                  <div className="media-item-body">
+                    <strong>
+                      {item.caption ||
+                        (item.kind === 'image' ? 'عکس بدون توضیح' : 'کلیپ بدون توضیح')}
+                    </strong>
+                    <small>
+                      <span className="badge badge--muted">
+                        {item.kind === 'image' ? 'عکس' : 'کلیپ'}
+                      </span>
+                      {faDate(item.date)} · {formatMediaSize(item.size)}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--danger"
+                    aria-label={`حذف ${item.caption || item.name} از گالری`}
+                    title="حذف از گالری"
+                    onClick={() => handleDelete(item)}
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="panel-footnote">
+            <CheckCircle2 size={15} />
+            عکس‌ها و کلیپ‌ها در همین مرورگر ذخیره می‌شوند و در صفحه اصلی همین
+            دستگاه دیده می‌شوند
+          </div>
         </Panel>
       </div>
     </div>

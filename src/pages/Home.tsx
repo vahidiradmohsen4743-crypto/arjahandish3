@@ -11,11 +11,13 @@ import {
   FlaskConical,
   GraduationCap,
   HeartPulse,
+  Image as ImageIcon,
   Mail,
   Megaphone,
   Music,
   Palette,
   Phone,
+  Play,
   Presentation,
   Quote,
   ShieldCheck,
@@ -227,7 +229,7 @@ const usefulLinks: Array<{
 ];
 
 export function Home() {
-  const { data } = useData();
+  const { data, media } = useData();
   const [newsCategory, setNewsCategory] = useState('همه');
   const [showArchive, setShowArchive] = useState(false);
 
@@ -664,6 +666,68 @@ export function Home() {
             </div>
           </div>
         </section>
+
+        {/* Media gallery */}
+        {media.length > 0 && (
+          <section className="gallery" id="gallery">
+            <div className="container">
+              <div className="section-heading">
+                <div>
+                  <div className="eyebrow">
+                    <span className="eyebrow-dot" />
+                    گالری مدرسه
+                  </div>
+                  <h2>لحظه‌هایی از ارجح اندیش ۳</h2>
+                </div>
+                <p>
+                  عکس‌ها و کلیپ‌هایی که مدیر سایت از زندگی، رویدادها و
+                  دستاوردهای مدرسه به اشتراک می‌گذارد
+                </p>
+              </div>
+
+              <div className="gallery-grid">
+                {media.map((item) => (
+                  <figure
+                    className={`gallery-card gallery-card--${item.kind}`}
+                    key={item.id}
+                  >
+                    <div className="gallery-media">
+                      {item.kind === 'image' ? (
+                        <img
+                          src={item.src}
+                          alt={item.caption || 'عکس مدرسه'}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <video
+                          src={item.src}
+                          controls
+                          preload="metadata"
+                          playsInline
+                          aria-label={item.caption || 'کلیپ مدرسه'}
+                        />
+                      )}
+                      <span className="gallery-kind">
+                        {item.kind === 'image' ? (
+                          <ImageIcon size={14} />
+                        ) : (
+                          <Play size={14} />
+                        )}
+                        {item.kind === 'image' ? 'عکس' : 'کلیپ'}
+                      </span>
+                    </div>
+                    {(item.caption || item.date) && (
+                      <figcaption>
+                        {item.caption && <strong>{item.caption}</strong>}
+                        <small>{faDate(item.date)}</small>
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Guides & service desk */}
         <section className="guides" id="guides">

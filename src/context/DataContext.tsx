@@ -13,9 +13,17 @@ import type {
   AttendanceInput,
   Grade,
   GradeInput,
+  MediaItem,
+  MediaKind,
   SchoolData,
   Teacher,
 } from '../types';
+import {
+  loadStoredMedia,
+  removeStoredMedia,
+  storeMedia,
+  type StoredMedia,
+} from '../lib/mediaStore';
 
 const DATA_KEY = 'arja-andish-data-v1';
 const DATA_VERSION = 1;
@@ -29,6 +37,9 @@ interface DataContextValue {
   deleteAttendance: (id: string) => void;
   addTeacher: (input: Omit<Teacher, 'id'>) => string;
   deleteTeacher: (id: string) => void;
+  media: MediaItem[];
+  addMedia: (input: { file: File; kind: MediaKind; caption: string }) => Promise<MediaItem>;
+  deleteMedia: (id: string) => Promise<void>;
   addAnnouncement: (input: Omit<Announcement, 'id'>) => string;
   deleteAnnouncement: (id: string) => void;
   togglePinned: (id: string) => void;
@@ -74,6 +85,38 @@ function makeGrade(input: GradeInput, updatedAt: string): Grade {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<SchoolData>(loadInitialData);
+  const [media, setMedia] = useState<MediaItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const created: string[] = [];
+    loadStoredMedia()
+      .then((stored) => {
+        if (!active) return;
+        const items: MediaItem[] = stored.map((item) => {
+          const src = URL.createObjectURL(item.blob);
+          created.push(src);
+          return {
+            id: item.id,
+            kind: item.kind,
+            caption: item.caption,
+            date: item.date,
+            src,
+            name: item.name,
+            size: item.size,
+            mime: item.mime,
+          };
+        });
+        setMedia(items);
+      })
+      .catch(() => {
+        // Storage unavailable: the gallery stays empty.
+      });
+    return () => {
+      active = false;
+      created.forEach((src) => URL.revokeObjectURL(src));
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -188,6 +231,54 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addMedia = useCallback(
+    async ({
+      file,
+      kind,
+      caption,
+    }: {
+      file: File;
+      kind: MediaKind;
+      caption: string;
+    }): Promise<MediaItem> => {
+      const id = `m-${Date.now()}`;
+      const mime = file.type || (kind === 'image' ? 'image/png' : 'video/mp4');
+      const stored: StoredMedia = {
+        id,
+        kind,
+        caption,
+        date: new Date().toISOString().slice(0, 10),
+        name: file.name,
+        size: file.size,
+        mime,
+        blob: file,
+      };
+      await storeMedia(stored);
+      const item: MediaItem = {
+        id,
+        kind,
+        caption,
+        date: stored.date,
+        src: URL.createObjectURL(file),
+        name: stored.name,
+        size: stored.size,
+        mime,
+      };
+      setMedia((prev) => [item, ...prev]);
+      return item;
+    },
+    [],
+  );
+
+  const deleteMedia = useCallback(async (id: string) => {
+    await removeStoredMedia(id);
+    setMedia((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.src);
+      return prev.filter((item) => item.id !== id);
+    });
+  }, []);
+
   const addAnnouncement = useCallback((input: Omit<Announcement, 'id'>): string => {
     const id = `n-${Date.now()}`;
     setData((prev) => ({
@@ -227,6 +318,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteAttendance,
       addTeacher,
       deleteTeacher,
+      media,
+      addMedia,
+      deleteMedia,
       addAnnouncement,
       deleteAnnouncement,
       togglePinned,
@@ -241,6 +335,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteAttendance,
       addTeacher,
       deleteTeacher,
+      media,
+      addMedia,
+      deleteMedia,
       addAnnouncement,
       deleteAnnouncement,
       togglePinned,
