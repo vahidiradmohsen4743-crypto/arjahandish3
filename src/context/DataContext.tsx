@@ -1,0 +1,225 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createSeedData } from '../data/seed';
+import type {
+  Announcement,
+  AttendanceInput,
+  Grade,
+  GradeInput,
+  SchoolData,
+} from '../types';
+
+const DATA_KEY = 'arja-andish-data-v1';
+const DATA_VERSION = 1;
+
+interface DataContextValue {
+  data: SchoolData;
+  upsertGrade: (input: GradeInput) => 'added' | 'updated';
+  upsertGrades: (inputs: GradeInput[]) => { added: number; updated: number };
+  deleteGrade: (id: string) => void;
+  saveAttendance: (records: AttendanceInput[]) => { added: number; updated: number };
+  addAnnouncement: (input: Omit<Announcement, 'id'>) => string;
+  deleteAnnouncement: (id: string) => void;
+  togglePinned: (id: string) => void;
+  resetData: () => void;
+}
+
+const DataContext = createContext<DataContextValue | null>(null);
+
+interface StoredData {
+  version: number;
+  data: SchoolData;
+}
+
+function loadInitialData(): SchoolData {
+  try {
+    const raw = window.localStorage.getItem(DATA_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<StoredData>;
+      if (
+        parsed.version === DATA_VERSION &&
+        parsed.data &&
+        Array.isArray(parsed.data.students) &&
+        Array.isArray(parsed.data.grades) &&
+        Array.isArray(parsed.data.attendance) &&
+        Array.isArray(parsed.data.announcements)
+      ) {
+        return parsed.data;
+      }
+    }
+  } catch {
+    // Fall back to fresh demo data when storage is empty or unreadable.
+  }
+  return createSeedData();
+}
+
+function makeGrade(input: GradeInput, updatedAt: string): Grade {
+  return {
+    id: `g-${input.studentId}-${input.subjectId}-${input.term}`,
+    ...input,
+    updatedAt,
+  };
+}
+
+export function DataProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<SchoolData>(loadInitialData);
+
+  useEffect(() => {
+    try {
+      const payload: StoredData = { version: DATA_VERSION, data };
+      window.localStorage.setItem(DATA_KEY, JSON.stringify(payload));
+    } catch {
+      // When storage is full or blocked, the current tab keeps working.
+    }
+  }, [data]);
+
+  const upsertGrade = useCallback(
+    (input: GradeInput): 'added' | 'updated' => {
+      const id = `g-${input.studentId}-${input.subjectId}-${input.term}`;
+      const exists = data.grades.some((grade) => grade.id === id);
+      const next = makeGrade(input, new Date().toISOString());
+      setData((prev) => ({
+        ...prev,
+        grades: prev.grades.some((grade) => grade.id === id)
+          ? prev.grades.map((grade) => (grade.id === id ? next : grade))
+          : [...prev.grades, next],
+      }));
+      return exists ? 'updated' : 'added';
+    },
+    [data.grades],
+  );
+
+  const upsertGrades = useCallback(
+    (inputs: GradeInput[]): { added: number; updated: number } => {
+      const existingIds = new Set(data.grades.map((grade) => grade.id));
+      let added = 0;
+      let updated = 0;
+      const incoming = new Map<string, Grade>();
+      inputs.forEach((input, index) => {
+        const grade = makeGrade(input, new Date(Date.now() + index).toISOString());
+        if (existingIds.has(grade.id)) updated += 1;
+        else added += 1;
+        existingIds.add(grade.id);
+        incoming.set(grade.id, grade);
+      });
+      if (incoming.size === 0) return { added: 0, updated: 0 };
+
+      setData((prev) => {
+        const nextGrades = prev.grades.map((grade) => incoming.get(grade.id) ?? grade);
+        incoming.forEach((grade) => {
+          if (!prev.grades.some((item) => item.id === grade.id)) nextGrades.push(grade);
+        });
+        return { ...prev, grades: nextGrades };
+      });
+      return { added, updated };
+    },
+    [data.grades],
+  );
+
+  const deleteGrade = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      grades: prev.grades.filter((grade) => grade.id !== id),
+    }));
+  }, []);
+
+  const saveAttendance = useCallback(
+    (records: AttendanceInput[]): { added: number; updated: number } => {
+      const existingIds = new Set(data.attendance.map((record) => record.id));
+      let added = 0;
+      let updated = 0;
+      const incoming = new Map<string, AttendanceInput & { id: string }>();
+      records.forEach((record) => {
+        const id = `a-${record.studentId}-${record.date}`;
+        if (existingIds.has(id)) updated += 1;
+        else added += 1;
+        existingIds.add(id);
+        incoming.set(id, { ...record, id, note: record.note?.trim() ?? '' });
+      });
+      if (incoming.size === 0) return { added: 0, updated: 0 };
+
+      setData((prev) => {
+        const nextRecords = prev.attendance.map(
+          (record) => incoming.get(record.id) ?? record,
+        );
+        incoming.forEach((record) => {
+          if (!prev.attendance.some((item) => item.id === record.id)) {
+            nextRecords.push(record);
+          }
+        });
+        return { ...prev, attendance: nextRecords };
+      });
+      return { added, updated };
+    },
+    [data.attendance],
+  );
+
+  const addAnnouncement = useCallback((input: Omit<Announcement, 'id'>): string => {
+    const id = `n-${Date.now()}`;
+    setData((prev) => ({
+      ...prev,
+      announcements: [{ ...input, id }, ...prev.announcements],
+    }));
+    return id;
+  }, []);
+
+  const deleteAnnouncement = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      announcements: prev.announcements.filter((item) => item.id !== id),
+    }));
+  }, []);
+
+  const togglePinned = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      announcements: prev.announcements.map((item) =>
+        item.id === id ? { ...item, pinned: !item.pinned } : item,
+      ),
+    }));
+  }, []);
+
+  const resetData = useCallback(() => {
+    setData(createSeedData());
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      data,
+      upsertGrade,
+      upsertGrades,
+      deleteGrade,
+      saveAttendance,
+      addAnnouncement,
+      deleteAnnouncement,
+      togglePinned,
+      resetData,
+    }),
+    [
+      data,
+      upsertGrade,
+      upsertGrades,
+      deleteGrade,
+      saveAttendance,
+      addAnnouncement,
+      deleteAnnouncement,
+      togglePinned,
+      resetData,
+    ],
+  );
+
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+}
+
+export function useData(): DataContextValue {
+  const context = useContext(DataContext);
+  if (!context) throw new Error('useData must be used inside DataProvider');
+  return context;
+}

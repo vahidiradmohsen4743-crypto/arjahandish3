@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+.DS_Store
+screenshots
+tmp
+*.log
+.vscode/*
+!.vscode/extensions.json
+!.env.example
+public/translations/
+src/weglot/metadata-*
+src/weglot/*.log
+.weglot-sandbox/

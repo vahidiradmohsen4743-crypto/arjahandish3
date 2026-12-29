@@ -1,0 +1,96 @@
+export type Role = 'student' | 'teacher' | 'parent' | 'admin';
+export type Term = 'term1' | 'term2';
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
+
+export interface Guardian {
+  id: string;
+  name: string;
+  relation: string;
+  phone: string;
+}
+
+export interface Teacher {
+  id: string;
+  name: string;
+  title: string;
+  subjectIds: string[];
+}
+
+export interface SchoolClass {
+  id: string;
+  name: string;
+  grade: string;
+  track: string;
+}
+
+export interface Student {
+  id: string;
+  name: string;
+  classId: string;
+  guardianId: string;
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface Grade {
+  id: string;
+  studentId: string;
+  subjectId: string;
+  term: Term;
+  score: number;
+  teacherId: string;
+  note: string;
+  updatedAt: string;
+}
+
+export type GradeInput = Pick<
+  Grade,
+  'studentId' | 'subjectId' | 'term' | 'score' | 'teacherId' | 'note'
+>;
+
+export interface AttendanceRecord {
+  id: string;
+  studentId: string;
+  date: string;
+  status: AttendanceStatus;
+  note?: string;
+}
+
+export type AttendanceInput = Pick<
+  AttendanceRecord,
+  'studentId' | 'date' | 'status' | 'note'
+>;
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  category: string;
+  date: string;
+  pinned: boolean;
+}
+
+export interface User {
+  id: string;
+  username: string;
+  password: string;
+  role: Role;
+  name: string;
+  title: string;
+  profileId?: string;
+}
+
+export interface SchoolData {
+  classes: SchoolClass[];
+  students: Student[];
+  subjects: Subject[];
+  guardians: Guardian[];
+  teachers: Teacher[];
+  grades: Grade[];
+  attendance: AttendanceRecord[];
+  announcements: Announcement[];
+}

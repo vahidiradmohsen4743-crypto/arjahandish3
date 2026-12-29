@@ -1,0 +1,768 @@
+import { useState, type FormEvent } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarCheck,
+  CheckCircle2,
+  Download,
+  LayoutDashboard,
+  Megaphone,
+  Pin,
+  PinOff,
+  Plus,
+  Presentation,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  TrendingUp,
+  UsersRound,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useData } from '../../context/DataContext';
+import {
+  DEMO_USERS,
+  ROLE_LABELS,
+  SCHOOL,
+} from '../../data/seed';
+import {
+  faDate,
+  faNumber,
+  faPercent,
+  faScore,
+  toIsoDate,
+} from '../../lib/format';
+import {
+  attendanceStats,
+  classAverage,
+  overallAverage,
+  schoolAttendanceRate,
+  schoolAverage,
+  scoreMeta,
+} from '../../lib/metrics';
+import { DashboardLayout, type DashTab } from '../../components/dashboard/DashboardLayout';
+import {
+  AnnouncementList,
+  Badge,
+  Notice,
+  Panel,
+  StatCard,
+} from '../../components/dashboard/ui';
+import type { Role } from '../../types';
+
+const tabs: DashTab[] = [
+  { id: 'overview', label: 'نمای کلی', icon: LayoutDashboard },
+  { id: 'announcements', label: 'مدیریت اطلاعیه‌ها', icon: Megaphone },
+  { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
+  { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
+];
+
+const categories = [
+  'آموزشی',
+  'خانواده',
+  'باشگاه‌ها',
+  'دستاوردها',
+  'پژوهش',
+  'سلامت',
+  'عمومی',
+];
+
+const roleTone: Record<Role, 'coral' | 'gold' | 'mint' | 'teal'> = {
+  student: 'coral',
+  teacher: 'gold',
+  parent: 'mint',
+  admin: 'teal',
+};
+
+export function AdminDashboard() {
+  const { user } = useAuth();
+  const [tab, setTab] = useState('overview');
+  if (!user) return null;
+
+  return (
+    <DashboardLayout tabs={tabs} active={tab} onTab={setTab}>
+      {tab === 'overview' && (
+        <AdminOverview adminName={user.name} onNavigate={setTab} />
+      )}
+      {tab === 'announcements' && <AnnouncementsManager />}
+      {tab === 'students' && <StudentsRoster />}
+      {tab === 'accounts' && <AccountsSettings />}
+    </DashboardLayout>
+  );
+}
+
+/* --------------------------------- Overview -------------------------------- */
+
+function AdminOverview({
+  adminName,
+  onNavigate,
+}: {
+  adminName: string;
+  onNavigate: (tab: string) => void;
+}) {
+  const { data } = useData();
+  const average = schoolAverage(data);
+  const attendanceRate = schoolAttendanceRate(data);
+  const gradeTones = { excellent: 0, good: 0, acceptable: 0, needsWork: 0 };
+  data.grades.forEach((grade) => {
+    const tone = scoreMeta(grade.score).tone;
+    if (tone !== 'muted') gradeTones[tone] += 1;
+  });
+  const totalGrades = data.grades.length;
+  const gradeDistribution: { label: string; value: number; color: string }[] = [
+    { label: 'عالی (۱۷ تا ۲۰)', value: gradeTones.excellent, color: '#2f8b84' },
+    { label: 'خوب (۱۴ تا ۱۷)', value: gradeTones.good, color: '#e0a83f' },
+    { label: 'قابل قبول (۱۰ تا ۱۴)', value: gradeTones.acceptable, color: '#e2603f' },
+    { label: 'نیازمند تلاش (زیر ۱۰)', value: gradeTones.needsWork, color: '#8a4f7d' },
+  ];
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            مدیریت سایت
+          </span>
+          <h2>تصویر کلی مدرسه</h2>
+          <p>
+            {adminName} عزیز، وضعیت کلی نمره‌ها، حضور و غیاب و اطلاعیه‌های مدرسه
+            را از اینجا مدیریت کنید.
+          </p>
+        </div>
+        <div className="page-head-chips">
+          <span className="soft-chip">سال تحصیلی {SCHOOL.year}</span>
+          <span className="soft-chip">
+            <ShieldCheck size={15} />
+            دسترسی مدیر
+          </span>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <StatCard
+          icon={UsersRound}
+          label="دانش‌آموزان"
+          value={faNumber(data.students.length, 'integer')}
+          hint={`در ${faNumber(data.classes.length, 'integer')} کلاس`}
+          tone="teal"
+        />
+        <StatCard
+          icon={Presentation}
+          label="دبیران"
+          value={faNumber(data.teachers.length, 'integer')}
+          hint={`${faNumber(data.subjects.length, 'integer')} درس فعال`}
+          tone="gold"
+        />
+        <StatCard
+          icon={TrendingUp}
+          label="میانگین کل مدرسه"
+          value={faScore(average)}
+          hint={`${faNumber(totalGrades, 'integer')} نمره ثبت‌شده`}
+          tone="coral"
+        />
+        <StatCard
+          icon={CalendarCheck}
+          label="درصد حضور"
+          value={faPercent(attendanceRate)}
+          hint={`${faNumber(data.attendance.length, 'integer')} ثبت حضور`}
+          tone="mint"
+        />
+      </div>
+
+      <div className="quick-grid">
+        <button type="button" className="quick-card" onClick={() => onNavigate('announcements')}>
+          <span className="quick-icon quick-icon--coral">
+            <Megaphone size={21} />
+          </span>
+          <span>
+            <strong>انتشار اطلاعیه</strong>
+            <small>خبر تازه برای صفحه اصلی و پنل‌ها</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('students')}>
+          <span className="quick-icon quick-icon--teal">
+            <UsersRound size={21} />
+          </span>
+          <span>
+            <strong>فهرست دانش‌آموزان</strong>
+            <small>معدل، حضور و اطلاعات ولی</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('accounts')}>
+          <span className="quick-icon quick-icon--gold">
+            <Settings size={21} />
+          </span>
+          <span>
+            <strong>حساب‌ها و پشتیبان‌گیری</strong>
+            <small>حساب‌های نمایشی و نسخهٔ پشتیبان</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+      </div>
+
+      <div className="overview-grid">
+        <Panel
+          title="میانگین کلاس‌ها"
+          subtitle="میانگین همهٔ نمره‌های ثبت‌شده از ۲۰"
+        >
+          <div className="class-bars">
+            {data.classes.map((schoolClass) => {
+              const avg = classAverage(data, schoolClass.id) ?? 0;
+              const meta = scoreMeta(avg || null);
+              return (
+                <div className="class-bar-row" key={schoolClass.id}>
+                  <div className="class-bar-head">
+                    <span>
+                      <strong>{schoolClass.name}</strong>
+                      <small>
+                        {faNumber(
+                          data.students.filter((student) => student.classId === schoolClass.id)
+                            .length,
+                          'integer',
+                        )}{' '}
+                        دانش‌آموز
+                      </small>
+                    </span>
+                    <span className="class-bar-value">
+                      <strong>{faScore(avg)}</strong>
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </span>
+                  </div>
+                  <div className="progress progress--thick">
+                    <span style={{ width: `${(avg / 20) * 100}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="distribution">
+            <h3>پخش نمره‌ها</h3>
+            {gradeDistribution.map((item) => (
+              <div className="distribution-row" key={item.label}>
+                <span className="distribution-label">{item.label}</span>
+                <span className="distribution-bar">
+                  <i
+                    style={{
+                      width: `${totalGrades ? (item.value / totalGrades) * 100 : 0}%`,
+                      background: item.color,
+                    }}
+                  />
+                </span>
+                <strong>{faNumber(item.value, 'integer')}</strong>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel
+          title="آخرین اطلاعیه‌ها"
+          subtitle="آخرین موارد منتشرشده در سایت"
+          action={
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => onNavigate('announcements')}
+            >
+              مدیریت
+              <ArrowLeft size={15} />
+            </button>
+          }
+        >
+          <AnnouncementList limit={3} compact />
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Announcements ------------------------------ */
+
+function AnnouncementsManager() {
+  const { data, addAnnouncement, deleteAnnouncement, togglePinned } = useData();
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState(categories[0]);
+  const [body, setBody] = useState('');
+  const [pinned, setPinned] = useState(false);
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'warning';
+    text: string;
+  } | null>(null);
+
+  const sorted = [...data.announcements].sort(
+    (a, b) => Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date),
+  );
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    if (title.trim().length < 3) {
+      setMessage({ tone: 'warning', text: 'عنوان اطلاعیه باید حداقل ۳ نویسه باشد.' });
+      return;
+    }
+    if (body.trim().length < 10) {
+      setMessage({
+        tone: 'warning',
+        text: 'متن اطلاعیه باید حداقل ۱۰ نویسه باشد.',
+      });
+      return;
+    }
+    addAnnouncement({
+      title: title.trim(),
+      body: body.trim(),
+      category,
+      date: toIsoDate(),
+      pinned,
+    });
+    setMessage({
+      tone: 'success',
+      text: `اطلاعیهٔ «${title.trim()}» منتشر شد و در صفحه اصلی و پنل‌ها نمایش داده می‌شود.`,
+    });
+    setTitle('');
+    setBody('');
+    setPinned(false);
+  }
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            مدیریت محتوا
+          </span>
+          <h2>اطلاعیه‌های مدرسه</h2>
+          <p>
+            اطلاعیهٔ تازه بنویسید یا اطلاعیه‌های موجود را سنجاق و حذف کنید.
+            تغییرها بلافاصله در صفحهٔ اصلی و پنل دانش‌آموزان، دبیران و اولیا
+            دیده می‌شوند.
+          </p>
+        </div>
+        <div className="page-head-chips">
+          <span className="soft-chip">
+            {faNumber(data.announcements.length, 'integer')} اطلاعیه
+          </span>
+        </div>
+      </div>
+
+      <div className="admin-news-grid">
+        <Panel
+          title="انتشار اطلاعیهٔ تازه"
+          subtitle="عنوان، دسته و متن را وارد کنید"
+          action={
+            <span className="panel-icon panel-icon--coral">
+              <Plus size={19} />
+            </span>
+          }
+        >
+          <form className="admin-form" onSubmit={handleSubmit} noValidate>
+            <label className="field">
+              <span className="field-label">عنوان</span>
+              <input
+                type="text"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="مثلاً برنامهٔ اردوی علمی پایه یازدهم"
+                maxLength={90}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">دسته‌بندی</span>
+              <select
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                {categories.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">متن اطلاعیه</span>
+              <textarea
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+                rows={5}
+                placeholder="جزئیات خبر، زمان و مکان رویداد را بنویسید..."
+                maxLength={900}
+              />
+            </label>
+            <label className="checkbox-field">
+              <input
+                type="checkbox"
+                checked={pinned}
+                onChange={(event) => setPinned(event.target.checked)}
+              />
+              <span>
+                <strong>سنجاق کردن اطلاعیه</strong>
+                <small>اطلاعیه‌های سنجاق‌شده بالای فهرست نمایش داده می‌شوند.</small>
+              </span>
+            </label>
+
+            {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+            <button type="submit" className="btn btn--primary">
+              <Megaphone size={18} />
+              انتشار اطلاعیه
+            </button>
+          </form>
+        </Panel>
+
+        <Panel
+          title="اطلاعیه‌های منتشرشده"
+          subtitle="سنجاق‌شده‌ها در بالای فهرست قرار دارند"
+        >
+          <div className="admin-news-list">
+            {sorted.map((item) => (
+              <article className="admin-news-item" key={item.id}>
+                <div className="admin-news-head">
+                  <div className="announcement-meta">
+                    <span className="announcement-category">{item.category}</span>
+                    <span>{faDate(item.date)}</span>
+                    {item.pinned && <span className="announcement-pin">سنجاق‌شده</span>}
+                  </div>
+                  <div className="admin-news-actions">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={
+                        item.pinned
+                          ? `برداشتن سنجاق از ${item.title}`
+                          : `سنجاق کردن ${item.title}`
+                      }
+                      title={item.pinned ? 'برداشتن سنجاق' : 'سنجاق کردن'}
+                      onClick={() => togglePinned(item.id)}
+                    >
+                      {item.pinned ? <PinOff size={17} /> : <Pin size={17} />}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn--danger"
+                      aria-label={`حذف ${item.title}`}
+                      title="حذف اطلاعیه"
+                      onClick={() => {
+                        if (window.confirm(`اطلاعیهٔ «${item.title}» حذف شود؟`)) {
+                          deleteAnnouncement(item.id);
+                        }
+                      }}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                </div>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </article>
+            ))}
+            {sorted.length === 0 && (
+              <div className="empty-state">
+                <Megaphone size={30} />
+                <strong>هنوز اطلاعیه‌ای منتشر نشده است</strong>
+                <p>نخستین اطلاعیه را از فرم کنار منتشر کنید.</p>
+              </div>
+            )}
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------- Students -------------------------------- */
+
+function StudentsRoster() {
+  const { data } = useData();
+  const [classFilter, setClassFilter] = useState('all');
+  const students = data.students.filter(
+    (student) => classFilter === 'all' || student.classId === classFilter,
+  );
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            مدیریت دانش‌آموزان
+          </span>
+          <h2>فهرست دانش‌آموزان مدرسه</h2>
+          <p>
+            اطلاعات کلاس، ولی، معدل و حضور هر دانش‌آموز را ببینید. نمره‌ها و
+            حضور و غیاب توسط دبیران ثبت می‌شوند.
+          </p>
+        </div>
+        <div className="page-head-chips">
+          <span className="soft-chip">
+            <UsersRound size={15} />
+            {faNumber(students.length, 'integer')} دانش‌آموز
+          </span>
+        </div>
+      </div>
+
+      <Panel
+        title="فهرست کامل"
+        subtitle="اطلاعات از داده‌های نمایشی همین مرورگر خوانده می‌شود"
+        action={
+          <label className="inline-field">
+            <span>کلاس</span>
+            <select
+              value={classFilter}
+              onChange={(event) => setClassFilter(event.target.value)}
+            >
+              <option value="all">همهٔ کلاس‌ها</option>
+              {data.classes.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        }
+      >
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>دانش‌آموز</th>
+                <th>کلاس</th>
+                <th>ولی</th>
+                <th>معدل کل</th>
+                <th>حضور</th>
+                <th>وضعیت</th>
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((student) => {
+                const schoolClass = data.classes.find(
+                  (item) => item.id === student.classId,
+                );
+                const guardian = data.guardians.find(
+                  (item) => item.id === student.guardianId,
+                );
+                const average = overallAverage(data, student.id);
+                const meta = scoreMeta(average);
+                const attendanceInfo = attendanceStats(
+                  data.attendance.filter(
+                    (record) => record.studentId === student.id,
+                  ),
+                );
+                return (
+                  <tr key={student.id}>
+                    <td>
+                      <span className="person-cell">
+                        <span className="avatar avatar--xs">
+                          {student.name.charAt(0)}
+                        </span>
+                        <span>
+                          <strong>{student.name}</strong>
+                          <small>کد {student.id}</small>
+                        </span>
+                      </span>
+                    </td>
+                    <td>{schoolClass?.name}</td>
+                    <td>
+                      <span className="guardian-cell">
+                        <span>{guardian?.name ?? '—'}</span>
+                        <small>{guardian?.relation ?? ''}</small>
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`score score--${meta.tone}`}>
+                        {faScore(average)}
+                      </span>
+                    </td>
+                    <td>{faPercent(attendanceInfo.rate)}</td>
+                    <td>
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ----------------------------- Accounts & data ----------------------------- */
+
+function AccountsSettings() {
+  const { data, resetData } = useData();
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'warning';
+    text: string;
+  } | null>(null);
+
+  const counts = {
+    grades: data.grades.length,
+    attendance: data.attendance.length,
+    announcements: data.announcements.length,
+  };
+
+  function downloadBackup() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      school: SCHOOL.domain,
+      data,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'arja-andish-backup.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setMessage({ tone: 'success', text: 'نسخهٔ پشتیبان JSON دریافت شد.' });
+  }
+
+  function handleReset() {
+    if (
+      window.confirm(
+        'همهٔ تغییرهای نمایشی (نمره‌ها، حضور و غیاب و اطلاعیه‌ها) به داده‌های اولیه برگردد؟',
+      )
+    ) {
+      resetData();
+      setMessage({
+        tone: 'success',
+        text: 'داده‌های نمایشی به حالت اولیه برگشت.',
+      });
+    }
+  }
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            حساب‌ها و تنظیمات
+          </span>
+          <h2>حساب‌های نمایشی و داده‌ها</h2>
+          <p>
+            این بخش برای آزمودن نقش‌های مختلف و مدیریت داده‌های نسخهٔ نمایشی است.
+            برای راه‌اندازی واقعی، به سرور، پایگاه داده و ورود امن نیاز دارید.
+          </p>
+        </div>
+      </div>
+
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      <Panel
+        title="حساب‌های نمایشی"
+        subtitle="با هر حساب می‌توانید نقش مربوط را در سامانه ببینید"
+        action={
+          <span className="panel-icon panel-icon--teal">
+            <ShieldCheck size={19} />
+          </span>
+        }
+      >
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>نقش</th>
+                <th>نام</th>
+                <th>نام کاربری</th>
+                <th>رمز نمایشی</th>
+                <th>دسترسی</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DEMO_USERS.map((account) => (
+                <tr key={account.id}>
+                  <td>
+                    <Badge tone={roleTone[account.role]}>
+                      {ROLE_LABELS[account.role]}
+                    </Badge>
+                  </td>
+                  <td>
+                    <span className="person-cell">
+                      <span className="avatar avatar--xs">
+                        {account.name.charAt(0)}
+                      </span>
+                      <span>
+                        <strong>{account.name}</strong>
+                        <small>{account.title}</small>
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <code className="cred-chip" dir="ltr">
+                      {account.username}
+                    </code>
+                  </td>
+                  <td>
+                    <code className="cred-chip" dir="ltr">
+                      {account.password}
+                    </code>
+                  </td>
+                  <td className="muted">{ROLE_LABELS[account.role]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="panel-footnote">
+          <CheckCircle2 size={15} />
+          رمز همهٔ حساب‌ها برای سادگی آزمایش، 12345678 است.
+        </div>
+      </Panel>
+
+      <div className="settings-grid">
+        <Panel
+          title="نسخهٔ پشتیبان داده‌ها"
+          subtitle="دریافت فایل JSON از اطلاعات نمایشی فعلی"
+        >
+          <p className="settings-text">
+            در این نسخه، تغییرها در حافظهٔ مرورگر همین دستگاه {' '}
+            <span>ذخیره می‌شوند</span>. می‌توانید یک نسخهٔ پشتیبان بگیرید:
+            {' '}
+            <strong>{faNumber(counts.grades, 'integer')}</strong> نمره،{' '}
+            <strong>{faNumber(counts.attendance, 'integer')}</strong> ثبت حضور و{' '}
+            <strong>{faNumber(counts.announcements, 'integer')}</strong> اطلاعیه.
+          </p>
+          <button type="button" className="btn btn--ink" onClick={downloadBackup}>
+            <Download size={18} />
+            دریافت نسخهٔ پشتیبان (JSON)
+          </button>
+        </Panel>
+
+        <Panel
+          title="بازنشانی داده‌های نمایشی"
+          subtitle="بازگشت به نمره‌ها، حضور و غیاب و اطلاعیه‌های اولیه"
+          className="panel--danger"
+        >
+          <div className="danger-box">
+            <AlertTriangle size={22} />
+            <p>
+              با بازنشانی، همهٔ نمره‌ها و حضور و غیاب‌هایی که در این مرورگر ثبت
+              کرده‌اید پاک می‌شوند و داده‌های نمونهٔ اولیه برمی‌گردند. این کار
+              برگشت‌پذیر نیست.
+            </p>
+          </div>
+          <button type="button" className="btn btn--danger" onClick={handleReset}>
+            <RotateCcw size={18} />
+            بازنشانی به داده‌های اولیه
+          </button>
+        </Panel>
+      </div>
+
+      <Notice tone="warning">
+        این سامانه در حال حاضر یک نسخهٔ نمایشیِ سمت مرورگر است. برای ثبت واقعی
+        نمره و اطلاعات دانش‌آموزان، باید احراز هویت امن و پایگاه دادهٔ سروری
+        (برای نمونه Cloudflare D1 یا Workers) راه‌اندازی شود.
+      </Notice>
+    </div>
+  );
+}
