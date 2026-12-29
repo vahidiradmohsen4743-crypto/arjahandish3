@@ -6,6 +6,7 @@ interface Env {
   GITHUB_TOKEN: string;
   GITHUB_REPO: string;
   STORAGE_BRANCH: string;
+  JWT_SECRET?: string;
 }
 
 interface Ctx {
@@ -378,6 +379,374 @@ async function handleAppendLoginLog(request: Request, env: Env): Promise<Respons
   return json({ ok: true });
 }
 
+/* ----------------------------- Server auth ----------------------------- */
+
+const AUTH_COOKIE = 'arja_session';
+const AUTH_MAX_AGE = 60 * 60 * 24 * 7;
+
+interface AccountRecord {
+  id: string;
+  username: string;
+  role: string;
+  name: string;
+  title: string;
+  profileId?: string;
+  passwordHash: string;
+  salt: string;
+  iterations: number;
+}
+
+interface AuthUser {
+  id: string;
+  username: string;
+  role: string;
+  name: string;
+  title: string;
+  profileId?: string;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value.replace(/\s+/g, ''));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+async function hashPassword(password: string, salt?: string): Promise<{ salt: string; hash: string; iterations: number }> {
+  const iterations = 100000;
+  const saltBytes = salt ? base64ToBytes(salt) : crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    256,
+  );
+  return { salt: bytesToBase64(saltBytes), hash: bytesToBase64(new Uint8Array(bits)), iterations };
+}
+
+async function verifyPassword(password: string, account: AccountRecord): Promise<boolean> {
+  const { hash } = await hashPassword(password, account.salt);
+  // constant-time-ish compare
+  if (hash.length !== account.passwordHash.length) return false;
+  let result = 0;
+  for (let i = 0; i < hash.length; i += 1) {
+    result |= hash.charCodeAt(i) ^ account.passwordHash.charCodeAt(i);
+  }
+  return result === 0 && account.iterations === 100000;
+}
+
+function getJwtSecret(env: Env): string {
+  return env.JWT_SECRET || env.GITHUB_TOKEN;
+}
+
+function base64UrlEncode(input: string | Uint8Array): string {
+  const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
+  return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+async function signJwt(env: Env, payload: Record<string, unknown>): Promise<string> {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = base64UrlEncode(JSON.stringify(payload));
+  const data = `${header}.${body}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(getJwtSecret(env)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+  return `${data}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+async function verifyJwt(env: Env, token: string): Promise<Record<string, unknown> | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [header, body, signature] = parts;
+  const data = `${header}.${body}`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(getJwtSecret(env)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+  let sigBytes: Uint8Array;
+  try {
+    sigBytes = base64ToBytes(signature.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((signature.length + 3) % 4));
+  } catch {
+    return null;
+  }
+  const ok = await crypto.subtle.verify(
+    'HMAC',
+    key,
+    sigBytes,
+    new TextEncoder().encode(data),
+  );
+  if (!ok) return null;
+  try {
+    const payload = JSON.parse(
+      new TextDecoder().decode(base64ToBytes(body.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((body.length + 3) % 4))),
+    ) as Record<string, unknown>;
+    if (typeof payload.exp === 'number' && Date.now() / 1000 > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function getCookie(request: Request, name: string): string | null {
+  const header = request.headers.get('cookie');
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return rest.join('=');
+  }
+  return null;
+}
+
+function setAuthCookie(value: string | null): string {
+  if (value === null) {
+    return `${AUTH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  }
+  return `${AUTH_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${AUTH_MAX_AGE}`;
+}
+
+function publicUser(account: AccountRecord): AuthUser {
+  return {
+    id: account.id,
+    username: account.username,
+    role: account.role,
+    name: account.name,
+    title: account.title,
+    profileId: account.profileId,
+  };
+}
+
+async function readAccounts(env: Env): Promise<AccountRecord[]> {
+  const data = await readJsonFile(env, 'accounts.json');
+  let accounts: AccountRecord[] = Array.isArray(data) ? (data as AccountRecord[]) : [];
+  let changed = false;
+
+  // Migrate legacy plaintext passwords to hashed form.
+  for (const account of accounts) {
+    const legacy = (account as unknown as { password?: string }).password;
+    if (legacy && !account.passwordHash) {
+      const hashed = await hashPassword(legacy);
+      account.passwordHash = hashed.hash;
+      account.salt = hashed.salt;
+      account.iterations = hashed.iterations;
+      delete (account as unknown as { password?: string }).password;
+      changed = true;
+    }
+  }
+
+  const defaults = [
+    { username: 'admin', password: '12345678', role: 'admin', name: 'مدیر', title: 'مدیر' },
+    { username: 'moallem', password: '12345678', role: 'teacher', name: 'دکتر سارا رضایی', title: 'دبیر ریاضی و فیزیک', profileId: 't1' },
+    { username: 'negar', password: '12345678', role: 'student', name: 'نگار احمدی', title: 'دانش‌آموز پایه دهم تجربی', profileId: 's1' },
+    { username: 'valed', password: '12345678', role: 'parent', name: 'مریم احمدی', title: 'ولی دانش‌آموزان', profileId: 'p1' },
+  ];
+  for (const item of defaults) {
+    if (accounts.some((acc) => acc.username.toLowerCase() === item.username.toLowerCase())) continue;
+    const hashed = await hashPassword(item.password);
+    accounts.push({
+      id: `u-${item.role}-${item.username}`,
+      username: item.username,
+      role: item.role,
+      name: item.name,
+      title: item.title,
+      profileId: item.profileId,
+      passwordHash: hashed.hash,
+      salt: hashed.salt,
+      iterations: hashed.iterations,
+    });
+    changed = true;
+  }
+
+  if (changed) {
+    await writeJsonFile(env, 'accounts.json', accounts, 'Update accounts');
+  }
+  return accounts;
+}
+
+async function saveAccounts(env: Env, accounts: AccountRecord[]): Promise<void> {
+  await writeJsonFile(env, 'accounts.json', accounts, 'Update accounts');
+}
+
+async function handleAuthLogin(request: Request, env: Env): Promise<Response> {
+  const payload = (await request.json().catch(() => null)) as
+    | { username?: string; password?: string; role?: string }
+    | null;
+  const username = String(payload?.username ?? '').trim().toLowerCase();
+  const password = String(payload?.password ?? '');
+  const role = String(payload?.role ?? '').trim();
+  if (!username || !password) return errorJson('bad-credentials', 400);
+
+  const accounts = await readAccounts(env);
+  const account = accounts.find((item) => item.username.toLowerCase() === username);
+  if (!account) return errorJson('invalid-login', 401);
+  if (role && account.role !== role) return errorJson('wrong-role', 401);
+  const ok = await verifyPassword(password, account);
+  if (!ok) return errorJson('invalid-login', 401);
+
+  const user = publicUser(account);
+  const token = await signJwt(env, {
+    sub: user.id,
+    username: user.username,
+    role: user.role,
+    name: user.name,
+    title: user.title,
+    profileId: user.profileId,
+    exp: Math.floor(Date.now() / 1000) + AUTH_MAX_AGE,
+  });
+
+  // Append login log server-side.
+  try {
+    const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
+    const entry = {
+      id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: user.name,
+      username: user.username,
+      role: user.role,
+      ip: ip.split(',')[0].trim(),
+      at: new Date().toISOString(),
+    };
+    const current = await readJsonFile(env, 'loginlog.json');
+    const list = Array.isArray(current) ? current : [];
+    list.unshift(entry);
+    await writeJsonFile(env, 'loginlog.json', list.slice(0, 500), 'Append login log');
+  } catch {
+    // Ignore log errors.
+  }
+
+  const res = json({ ok: true, user });
+  res.headers.append('Set-Cookie', setAuthCookie(token));
+  return res;
+}
+
+async function handleAuthRegisterAdmin(request: Request, env: Env): Promise<Response> {
+  const payload = (await request.json().catch(() => null)) as
+    | { username?: string; password?: string; name?: string }
+    | null;
+  const username = String(payload?.username ?? '').trim().toLowerCase();
+  const password = String(payload?.password ?? '');
+  const name = String(payload?.name ?? '').trim() || 'مدیر';
+  if (!username || username.length < 3) return errorJson('bad-username', 400);
+  if (password.length < 6) return errorJson('bad-password', 400);
+
+  const accounts = await readAccounts(env);
+  if (accounts.some((item) => item.username.toLowerCase() === username)) {
+    return errorJson('username-taken', 409);
+  }
+  const hashed = await hashPassword(password);
+  const account: AccountRecord = {
+    id: `u-${Date.now()}`,
+    username,
+    role: 'admin',
+    name,
+    title: 'مدیر',
+    passwordHash: hashed.hash,
+    salt: hashed.salt,
+    iterations: hashed.iterations,
+  };
+  accounts.push(account);
+  await saveAccounts(env, accounts);
+
+  const user = publicUser(account);
+  const token = await signJwt(env, {
+    sub: user.id,
+    username: user.username,
+    role: user.role,
+    name: user.name,
+    title: user.title,
+    profileId: user.profileId,
+    exp: Math.floor(Date.now() / 1000) + AUTH_MAX_AGE,
+  });
+  const res = json({ ok: true, user }, 201);
+  res.headers.append('Set-Cookie', setAuthCookie(token));
+  return res;
+}
+
+async function handleAuthRegisterTeacher(request: Request, env: Env): Promise<Response> {
+  const payload = (await request.json().catch(() => null)) as
+    | { email?: string; password?: string; name?: string }
+    | null;
+  const email = String(payload?.email ?? '').trim().toLowerCase();
+  const password = String(payload?.password ?? '');
+  const name = String(payload?.name ?? '').trim() || email.split('@')[0] || 'دبیر';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return errorJson('bad-email', 400);
+  if (password.length < 6) return errorJson('bad-password', 400);
+
+  const accounts = await readAccounts(env);
+  if (accounts.some((item) => item.username.toLowerCase() === email)) {
+    return errorJson('email-taken', 409);
+  }
+  const hashed = await hashPassword(password);
+  const account: AccountRecord = {
+    id: `u-${Date.now()}`,
+    username: email,
+    role: 'teacher',
+    name,
+    title: 'دبیر',
+    profileId: `t-${Date.now()}`,
+    passwordHash: hashed.hash,
+    salt: hashed.salt,
+    iterations: hashed.iterations,
+  };
+  accounts.push(account);
+  await saveAccounts(env, accounts);
+
+  const user = publicUser(account);
+  const token = await signJwt(env, {
+    sub: user.id,
+    username: user.username,
+    role: user.role,
+    name: user.name,
+    title: user.title,
+    profileId: user.profileId,
+    exp: Math.floor(Date.now() / 1000) + AUTH_MAX_AGE,
+  });
+  const res = json({ ok: true, user }, 201);
+  res.headers.append('Set-Cookie', setAuthCookie(token));
+  return res;
+}
+
+async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+  const token = getCookie(request, AUTH_COOKIE);
+  if (!token) return errorJson('unauthorized', 401);
+  const payload = await verifyJwt(env, token);
+  if (!payload) return errorJson('unauthorized', 401);
+  return json({
+    user: {
+      id: String(payload.sub ?? ''),
+      username: String(payload.username ?? ''),
+      role: String(payload.role ?? ''),
+      name: String(payload.name ?? ''),
+      title: String(payload.title ?? ''),
+      profileId: payload.profileId ? String(payload.profileId) : undefined,
+    },
+  });
+}
+
+async function handleAuthLogout(): Promise<Response> {
+  const res = json({ ok: true });
+  res.headers.append('Set-Cookie', setAuthCookie(null));
+  return res;
+}
+
 function publicMedia(record: MediaRecord) {
   return {
     id: record.id,
@@ -748,6 +1117,21 @@ export async function onRequest(context: Ctx): Promise<Response> {
     }
     if (method === 'POST' && parts.length === 1 && parts[0] === 'loginlog') {
       return await handleAppendLoginLog(request, env);
+    }
+    if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'login') {
+      return await handleAuthLogin(request, env);
+    }
+    if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'register-admin') {
+      return await handleAuthRegisterAdmin(request, env);
+    }
+    if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'register-teacher') {
+      return await handleAuthRegisterTeacher(request, env);
+    }
+    if (method === 'GET' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'me') {
+      return await handleAuthMe(request, env);
+    }
+    if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'logout') {
+      return await handleAuthLogout();
     }
     return errorJson('not-found', 404);
   } catch {

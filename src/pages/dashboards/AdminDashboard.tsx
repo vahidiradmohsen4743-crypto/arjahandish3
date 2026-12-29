@@ -1453,7 +1453,6 @@ function AccountsSettings() {
                 <th>نقش</th>
                 <th>نام</th>
                 <th>نام کاربری</th>
-                <th>رمز نمایشی</th>
                 <th>دسترسی</th>
               </tr>
             </thead>
@@ -1481,11 +1480,6 @@ function AccountsSettings() {
                       {account.username}
                     </code>
                   </td>
-                  <td>
-                    <code className="cred-chip" dir="ltr">
-                      {account.password}
-                    </code>
-                  </td>
                   <td className="muted">{ROLE_LABELS[account.role]}</td>
                 </tr>
               ))}
@@ -1494,7 +1488,7 @@ function AccountsSettings() {
         </div>
         <div className="panel-footnote">
           <CheckCircle2 size={15} />
-          رمز همهٔ حساب‌ها برای سادگی آزمایش، 12345678 است
+          احراز هویت سمت سرور انجام می‌شود و رمزها در مرورگر ذخیره نمی‌شوند
         </div>
       </Panel>
 

@@ -130,7 +130,7 @@ export interface BlogArticle extends BlogArticleSummary {
 export interface User {
   id: string;
   username: string;
-  password: string;
+  password?: string;
   role: Role;
   name: string;
   title: string;

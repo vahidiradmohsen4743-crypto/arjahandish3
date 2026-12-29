@@ -28,7 +28,6 @@ export const DEMO_USERS: User[] = [
   {
     id: 'u-student',
     username: 'negar',
-    password: '12345678',
     role: 'student',
     name: 'نگار احمدی',
     title: 'دانش‌آموز پایه دهم تجربی',
@@ -37,7 +36,6 @@ export const DEMO_USERS: User[] = [
   {
     id: 'u-teacher',
     username: 'moallem',
-    password: '12345678',
     role: 'teacher',
     name: 'دکتر سارا رضایی',
     title: 'دبیر ریاضی و فیزیک',
@@ -46,7 +44,6 @@ export const DEMO_USERS: User[] = [
   {
     id: 'u-parent',
     username: 'valed',
-    password: '12345678',
     role: 'parent',
     name: 'مریم احمدی',
     title: 'ولی دانش‌آموزان',
@@ -55,7 +52,6 @@ export const DEMO_USERS: User[] = [
   {
     id: 'u-admin',
     username: 'admin',
-    password: '12345678',
     role: 'admin',
     name: 'مدیر',
     title: 'مدیر',

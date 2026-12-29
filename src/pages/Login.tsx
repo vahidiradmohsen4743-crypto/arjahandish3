@@ -69,14 +69,14 @@ export function Login() {
     setConfirmPassword('');
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     if (!username.trim() || !password) {
       setError('نام کاربری و رمز عبور را وارد کنید');
       return;
     }
-    const message = login(username, password, role);
+    const message = await login(username, password, role);
     if (message) {
       setError(message);
       return;
@@ -84,7 +84,7 @@ export function Login() {
     navigate(ROLE_HOME[role], { replace: true });
   }
 
-  function handleRegister(event: FormEvent<HTMLFormElement>) {
+  async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     if (password.length < 6) {
@@ -97,7 +97,7 @@ export function Login() {
     }
     if (role === 'teacher') {
       const cleanEmail = username.trim().toLowerCase();
-      const message = registerTeacher({
+      const message = await registerTeacher({
         email: cleanEmail,
         password,
       });
@@ -115,7 +115,7 @@ export function Login() {
       );
       return;
     }
-    const message = registerAdmin({ username: cleanUsername, password });
+    const message = await registerAdmin({ username: cleanUsername, password });
     if (message) {
       setError(message);
       return;
