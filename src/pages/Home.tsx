@@ -1,16 +1,21 @@
-import type { ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
   Bot,
   CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileText,
   FlaskConical,
   GraduationCap,
   HeartPulse,
   Mail,
+  Megaphone,
   Music,
   Palette,
+  Phone,
   Presentation,
   Quote,
   ShieldCheck,
@@ -22,7 +27,7 @@ import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
 import { SCHOOL } from '../data/seed';
 import { useData } from '../context/DataContext';
-import { faDate } from '../lib/format';
+import { faDate, faNumber } from '../lib/format';
 
 interface PortalCard {
   role: 'student' | 'teacher' | 'parent';
@@ -94,14 +99,174 @@ const reportRows = [
   { subject: 'زبان انگلیسی', score: '۱۸٫۷۵', width: '94%', color: '#3a7ca5' },
 ];
 
+type QuickItem = {
+  label: string;
+  hint: string;
+  icon: ComponentType<{ size?: number | string }>;
+  tone: 'coral' | 'gold' | 'teal';
+  to?: string;
+  href?: string;
+};
+
+const quickAccess: QuickItem[] = [
+  {
+    label: 'کارنامهٔ دانش‌آموز',
+    hint: 'ورود دانش‌آموز',
+    to: '/login?role=student',
+    icon: GraduationCap,
+    tone: 'coral',
+  },
+  {
+    label: 'ثبت نمره و حضور',
+    hint: 'ورود دبیر',
+    to: '/login?role=teacher',
+    icon: Presentation,
+    tone: 'gold',
+  },
+  {
+    label: 'مدیریت سایت',
+    hint: 'ورود مدیر',
+    to: '/login?role=admin',
+    icon: ShieldCheck,
+    tone: 'teal',
+  },
+  {
+    label: 'اطلاعیه‌ها',
+    hint: 'تازه‌ترین خبرها',
+    href: '#news',
+    icon: Megaphone,
+    tone: 'teal',
+  },
+  {
+    label: 'مسیرهای یادگیری',
+    hint: 'علوم تا هنر',
+    href: '#paths',
+    icon: Sparkles,
+    tone: 'gold',
+  },
+  {
+    label: 'زندگی در مدرسه',
+    hint: 'امکانات و باشگاه‌ها',
+    href: '#campus',
+    icon: BookOpen,
+    tone: 'coral',
+  },
+  {
+    label: 'راهنمای سامانه',
+    hint: 'آموزش استفاده',
+    href: '#guides',
+    icon: FileText,
+    tone: 'teal',
+  },
+  {
+    label: 'ارتباط با مدرسه',
+    hint: 'تلفن و نشانی',
+    href: '#contact',
+    icon: Phone,
+    tone: 'gold',
+  },
+];
+
+const guideCards: Array<{
+  title: string;
+  tone: 'coral' | 'gold';
+  icon: ComponentType<{ size?: number | string }>;
+  items: Array<{ label: string; to?: string; href?: string }>;
+}> = [
+  {
+    title: 'راهنمای دانش‌آموزان',
+    tone: 'coral',
+    icon: GraduationCap,
+    items: [
+      { label: 'ورود به سامانه و مشاهدهٔ کارنامه', to: '/login?role=student' },
+      { label: 'خواندن جدول نمره‌ها و میانگین نیمسال', href: '#families' },
+      { label: 'پیگیری حضور و غیاب روزهای مدرسه', href: '#families' },
+      { label: 'دیدن اطلاعیه‌ها و برنامه‌های هفته', href: '#news' },
+    ],
+  },
+  {
+    title: 'راهنمای دبیران و کارکنان',
+    tone: 'gold',
+    icon: Presentation,
+    items: [
+      { label: 'ورود دبیر به پنل ثبت نمره', to: '/login?role=teacher' },
+      { label: 'ثبت نمره به‌صورت تکی یا گروهی با فایل CSV', to: '/login?role=teacher' },
+      { label: 'ثبت حضور و غیاب کلاس', to: '/login?role=teacher' },
+      { label: 'مدیریت اطلاعیه‌ها و داده‌های مدرسه', to: '/login?role=admin' },
+    ],
+  },
+];
+
+const usefulLinks: Array<{
+  label: string;
+  hint: string;
+  href: string;
+  external?: boolean;
+}> = [
+  {
+    label: 'پایگاه وزارت آموزش و پرورش',
+    hint: 'medu.ir',
+    href: 'https://medu.ir',
+    external: true,
+  },
+  {
+    label: 'سامانهٔ پادا',
+    hint: 'پروندهٔ الکترونیک دانش‌آموزان',
+    href: 'https://pad.medu.ir',
+    external: true,
+  },
+  {
+    label: 'سازمان ملی سنجش و ارزشیابی',
+    hint: 'sanjesh.org',
+    href: 'https://www.sanjesh.org',
+    external: true,
+  },
+  { label: 'راهنمای سامانهٔ مدرسه', hint: 'آموزش گام‌به‌گام', href: '#guides' },
+  { label: 'درخواست بازدید حضوری', hint: 'میز خدمت مدرسه', href: '#cta' },
+  { label: 'اطلاعیه‌ها و اخبار', hint: 'آرشیو کامل', href: '#news' },
+];
+
 export function Home() {
   const { data } = useData();
-  const news = [...data.announcements]
-    .sort(
-      (a, b) =>
-        Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date),
-    )
-    .slice(0, 3);
+  const [newsCategory, setNewsCategory] = useState('همه');
+  const [showArchive, setShowArchive] = useState(false);
+
+  const sortedNews = [...data.announcements].sort(
+    (a, b) =>
+      Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date),
+  );
+  const newsCategories = [
+    'همه',
+    ...Array.from(new Set(data.announcements.map((item) => item.category))),
+  ];
+  const filteredNews =
+    newsCategory === 'همه'
+      ? sortedNews
+      : sortedNews.filter((item) => item.category === newsCategory);
+  const visibleNews = showArchive ? filteredNews : filteredNews.slice(0, 3);
+
+  const stats = [
+    {
+      value: data.students.length,
+      label: 'دانش‌آموز',
+      hint: 'در پایه‌های دهم تا دوازدهم',
+    },
+    {
+      value: data.teachers.length,
+      label: 'دبیر',
+      hint: 'در گروه‌های آموزشی مختلف',
+    },
+    {
+      value: data.classes.length,
+      label: 'کلاس',
+      hint: 'دهم، یازدهم و دوازدهم',
+    },
+    {
+      value: data.subjects.length,
+      label: 'درس',
+      hint: 'در برنامهٔ هفتگی مدرسه',
+    },
+  ];
 
   return (
     <div id="top" className="home-page">
@@ -180,6 +345,50 @@ export function Home() {
                   <strong>حضور امروز ثبت شد</strong>
                   <small>پیام تازه برای خانواده</small>
                 </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick access */}
+        <section className="quick-access" id="quick" aria-label="دسترسی سریع">
+          <div className="container">
+            <div className="qa-panel">
+              <div className="qa-head">
+                <div className="eyebrow">
+                  <span className="eyebrow-dot" />
+                  دسترسی سریع
+                </div>
+                <span className="qa-note">
+                  هر چیزی که برای مسیر مدرسه لازم دارید
+                </span>
+              </div>
+
+              <div className="qa-grid">
+                {quickAccess.map((item) => {
+                  const Icon = item.icon;
+                  const content = (
+                    <>
+                      <span className={`qa-icon qa-icon--${item.tone}`}>
+                        <Icon size={21} />
+                      </span>
+                      <span className="qa-copy">
+                        <strong>{item.label}</strong>
+                        <small>{item.hint}</small>
+                      </span>
+                    </>
+                  );
+
+                  return item.to ? (
+                    <Link key={item.label} to={item.to} className="qa-item">
+                      {content}
+                    </Link>
+                  ) : (
+                    <a key={item.label} href={item.href} className="qa-item">
+                      {content}
+                    </a>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -456,6 +665,94 @@ export function Home() {
           </div>
         </section>
 
+        {/* Guides & service desk */}
+        <section className="guides" id="guides">
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">
+                  <span className="eyebrow-dot" />
+                  راهنما و خدمات
+                </div>
+                <h2>
+                  راهنمای سامانه
+                  <br />
+                  و میز خدمت مدرسه
+                </h2>
+              </div>
+              <p>
+                هر آنچه برای استفاده از سامانهٔ مدرسه لازم است، ساده و یک‌جا؛ از
+                دیدن کارنامه تا ثبت نمره و ارتباط با دفتر مدرسه
+              </p>
+            </div>
+
+            <div className="guides-grid">
+              {guideCards.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <article
+                    className={`guide-card guide-card--${card.tone}`}
+                    key={card.title}
+                  >
+                    <div className="guide-head">
+                      <span className="guide-icon">
+                        <Icon size={22} />
+                      </span>
+                      <h3>{card.title}</h3>
+                    </div>
+                    <ul className="guide-list">
+                      {card.items.map((item) => (
+                        <li key={item.label}>
+                          {item.to ? (
+                            <Link to={item.to}>
+                              <span>{item.label}</span>
+                              <ArrowLeft size={16} />
+                            </Link>
+                          ) : (
+                            <a href={item.href}>
+                              <span>{item.label}</span>
+                              <ArrowLeft size={16} />
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
+
+              <aside className="desk-card">
+                <span className="desk-kicker">میز خدمت</span>
+                <h3>پاسخ‌گویی دفتر مدرسه</h3>
+                <p>
+                  شنبه تا چهارشنبه، از ۷:۳۰ تا ۱۴:۳۰ پاسخ‌گوی پرسش‌ها و
+                  درخواست‌های شما هستیم
+                </p>
+                <ul className="desk-contact">
+                  <li>
+                    <Phone size={17} />
+                    <span dir="ltr">{SCHOOL.phone}</span>
+                  </li>
+                  <li>
+                    <Mail size={17} />
+                    <a href={`mailto:${SCHOOL.email}`} dir="ltr">
+                      {SCHOOL.email}
+                    </a>
+                  </li>
+                  <li>
+                    <Clock size={17} />
+                    <span>شنبه تا چهارشنبه ۷:۳۰ تا ۱۴:۳۰</span>
+                  </li>
+                </ul>
+                <a href="#cta" className="btn btn--coral btn--sm">
+                  درخواست بازدید حضوری
+                  <ArrowLeft size={15} />
+                </a>
+              </aside>
+            </div>
+          </div>
+        </section>
+
         {/* Family portal showcase */}
         <section className="family" id="families">
           <div className="family-pattern" aria-hidden="true" />
@@ -471,9 +768,8 @@ export function Home() {
                 همیشه
               </h2>
               <p>
-                نمره‌ها و حضور و غیاب فرزند شما، همان روزی که ثبت می‌شود در
-                پنل اولیا قابل مشاهده است لازم نیست منتظر کارنامهٔ پایان
-                نیمسال بمانید
+                نمره‌ها و حضور و غیاب، همان روزی که ثبت می‌شود در کارنامهٔ آنلاین
+                قابل مشاهده است لازم نیست منتظر کارنامهٔ پایان نیمسال بمانید
               </p>
 
               <ul className="family-list">
@@ -492,13 +788,13 @@ export function Home() {
               </ul>
 
               <div className="family-actions">
-                <Link to="/login?role=parent" className="btn btn--coral btn--lg">
-                  ورود اولیا به سامانه
+                <Link to="/login?role=student" className="btn btn--coral btn--lg">
+                  ورود دانش‌آموز به سامانه
                   <ArrowLeft size={18} />
                 </Link>
-                <Link to="/login?role=student" className="btn btn--ghost-light btn--lg">
-                  ورود دانش‌آموز
-                </Link>
+                <a href="#guides" className="btn btn--ghost-light btn--lg">
+                  راهنمای سامانه
+                </a>
               </div>
             </div>
 
@@ -567,18 +863,50 @@ export function Home() {
               <div>
                 <div className="eyebrow">
                   <span className="eyebrow-dot" />
-                  از مدرسه
+                  اخبار و اطلاعیه‌ها
                 </div>
                 <h2>تازه‌ترین خبرها و اطلاعیه‌ها</h2>
               </div>
-              <Link to="/login?role=student" className="text-link">
-                مشاهدهٔ همهٔ اطلاعیه‌ها در سامانه
+              <p>
+                خبرهای مدرسه، برنامه‌های پیش رو و دستاوردهای دانش‌آموزان را از
+                این‌جا دنبال کنید
+              </p>
+            </div>
+
+            <div className="news-toolbar">
+              <div className="news-tabs" role="tablist" aria-label="دسته‌بندی اطلاعیه‌ها">
+                {newsCategories.map((category) => {
+                  const active = category === newsCategory;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`news-tab${active ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setNewsCategory(category);
+                        setShowArchive(false);
+                      }}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                className="text-link news-archive"
+                onClick={() => setShowArchive((value) => !value)}
+              >
+                {showArchive ? 'بستن آرشیو' : 'آرشیو اخبار'}
                 <ArrowLeft size={17} />
-              </Link>
+              </button>
             </div>
 
             <div className="news-grid">
-              {news.map((item, index) => (
+              {visibleNews.map((item, index) => (
                 <article
                   className={`news-card${index === 0 ? ' news-card--featured' : ''}`}
                   key={item.id}
@@ -599,6 +927,69 @@ export function Home() {
                     <ArrowLeft size={16} />
                   </Link>
                 </article>
+              ))}
+              {visibleNews.length === 0 && (
+                <p className="news-empty">
+                  در این دسته فعلاً اطلاعیه‌ای منتشر نشده است
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Stats */}
+        <section className="sband" aria-label="آمار مدرسه">
+          <div className="container sband-grid">
+            {stats.map((item) => (
+              <div className="sband-item" key={item.label}>
+                <strong className="sband-num">
+                  {faNumber(item.value, 'integer')}
+                </strong>
+                <span className="sband-label">{item.label}</span>
+                <small className="sband-hint">{item.hint}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Useful links */}
+        <section className="ulinks" id="links">
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">
+                  <span className="eyebrow-dot" />
+                  پیوندهای مفید
+                </div>
+                <h2>دسترسی به بخش‌ها و سامانه‌ها</h2>
+              </div>
+              <p>
+                پیوند سریع به بخش‌های مدرسه و سامانه‌های آموزشی کشور
+              </p>
+            </div>
+
+            <div className="ulinks-grid">
+              {usefulLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="ulink-card"
+                  {...(link.external
+                    ? { target: '_blank', rel: 'noopener noreferrer' }
+                    : {})}
+                >
+                  <span className="ulink-icon">
+                    {link.external ? (
+                      <ExternalLink size={18} />
+                    ) : (
+                      <ArrowLeft size={18} />
+                    )}
+                  </span>
+                  <span>
+                    <strong>{link.label}</strong>
+                    <small>{link.hint}</small>
+                  </span>
+                </a>
               ))}
             </div>
           </div>

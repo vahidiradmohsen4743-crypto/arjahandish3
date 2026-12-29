@@ -1,25 +1,26 @@
 import { Link } from 'react-router-dom';
-import { ArrowUp, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUp, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { Logo } from './Logo';
 import { SCHOOL } from '../data/seed';
 
 const quickLinks = [
-  { href: '#about', label: 'درباره مدرسه' },
+  { href: '#about', label: 'دربارهٔ مدرسه' },
   { href: '#paths', label: 'مسیرهای یادگیری' },
   { href: '#campus', label: 'زندگی در مدرسه' },
+  { href: '#guides', label: 'راهنمای سامانه' },
   { href: '#news', label: 'اطلاعیه‌ها' },
+  { href: '#links', label: 'پیوندهای مفید' },
 ];
 
 const portalLinks = [
   { to: '/login?role=student', label: 'ورود دانش‌آموز' },
   { to: '/login?role=teacher', label: 'ورود دبیر' },
-  { to: '/login?role=parent', label: 'ورود ولی' },
   { to: '/login?role=admin', label: 'مدیریت سایت' },
 ];
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="contact">
       <div className="container footer-top">
         <div className="footer-about">
           <Logo tone="light" />
@@ -39,7 +40,7 @@ export function SiteFooter() {
         </div>
 
         <div className="footer-col">
-          <h3>سامانه مدرسه</h3>
+          <h3>سامانهٔ مدرسه</h3>
           {portalLinks.map((link) => (
             <Link key={link.to} to={link.to}>
               {link.label}
@@ -62,6 +63,10 @@ export function SiteFooter() {
             <a href={`mailto:${SCHOOL.email}`} dir="ltr">
               {SCHOOL.email}
             </a>
+          </p>
+          <p>
+            <Clock size={17} />
+            <span>شنبه تا چهارشنبه، ۷:۳۰ تا ۱۴:۳۰</span>
           </p>
         </div>
       </div>
