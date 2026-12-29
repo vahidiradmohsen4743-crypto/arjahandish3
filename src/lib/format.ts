@@ -29,6 +29,13 @@ export function faNumber(value: number, digits: 'all' | 'integer' = 'all'): stri
     : numberFormatter.format(value);
 }
 
+export function faFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${numberFormatter.format(Math.round((bytes / (1024 * 1024)) * 10) / 10)} مگابایت`;
+  }
+  return `${integerFormatter.format(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`;
+}
+
 export function faScore(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
   return numberFormatter.format(value);

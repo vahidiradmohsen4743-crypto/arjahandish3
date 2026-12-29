@@ -181,6 +181,7 @@ const guideCards: Array<{
     icon: GraduationCap,
     items: [
       { label: 'ورود به سامانه و مشاهدهٔ کارنامه', to: '/login?role=student' },
+      { label: 'دانلود نمونه سوالات و آزمون‌ها', to: '/exams' },
       { label: 'خواندن جدول نمره‌ها و میانگین نیمسال', href: '#families' },
       { label: 'پیگیری حضور و غیاب روزهای مدرسه', href: '#families' },
       { label: 'دیدن اطلاعیه‌ها و برنامه‌های هفته', href: '#news' },
@@ -194,6 +195,7 @@ const guideCards: Array<{
       { label: 'ورود دبیر به پنل ثبت نمره', to: '/login?role=teacher' },
       { label: 'ثبت نمره به‌صورت تکی یا گروهی با فایل CSV', to: '/login?role=teacher' },
       { label: 'ثبت حضور و غیاب کلاس', to: '/login?role=teacher' },
+      { label: 'ثبت نمونه سوال و آزمون برای دانش‌آموزان', to: '/login?role=teacher' },
       { label: 'مدیریت اطلاعیه‌ها و داده‌های مدرسه', to: '/login?role=admin' },
     ],
   },

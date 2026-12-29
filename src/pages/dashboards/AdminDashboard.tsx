@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  FileText,
   Film,
   ImagePlus,
   Images,
@@ -58,6 +59,7 @@ import {
 } from '../../components/dashboard/ui';
 import type { MediaItem, Role } from '../../types';
 import { AttendanceManager } from './teacher/AttendanceManager';
+import { ExamManager } from './teacher/ExamManager';
 import { GradesManager } from './teacher/GradesManager';
 
 const tabs: DashTab[] = [
@@ -67,6 +69,7 @@ const tabs: DashTab[] = [
   { id: 'teachers', label: 'دبیران', icon: Presentation },
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
   { id: 'announcements', label: 'مدیریت اطلاعیه‌ها', icon: Megaphone },
+  { id: 'exams', label: 'نمونه سوالات', icon: FileText },
   { id: 'media', label: 'عکس و کلیپ', icon: Images },
   { id: 'logins', label: 'گزارش ورودها', icon: LogIn },
   { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
@@ -103,6 +106,7 @@ export function AdminDashboard() {
       {tab === 'attendance' && <AttendanceManager admin />}
       {tab === 'teachers' && <TeachersManager />}
       {tab === 'announcements' && <AnnouncementsManager />}
+      {tab === 'exams' && <ExamManager admin />}
       {tab === 'media' && <MediaManager />}
       {tab === 'logins' && <LoginLogPanel />}
       {tab === 'students' && <StudentsRoster />}
@@ -248,6 +252,16 @@ function AdminOverview({
           <span>
             <strong>عکس و کلیپ‌های سایت</strong>
             <small>افزودن عکس یا کلیپ و حذف آن‌ها از گالری صفحه اصلی</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('exams')}>
+          <span className="quick-icon quick-icon--coral">
+            <FileText size={21} />
+          </span>
+          <span>
+            <strong>نمونه سوالات و آزمون‌ها</strong>
+            <small>مشاهده و حذف فایل‌های منتشرشدهٔ دبیران</small>
           </span>
           <ArrowLeft size={17} />
         </button>

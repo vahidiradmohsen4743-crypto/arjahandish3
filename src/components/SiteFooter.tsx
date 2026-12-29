@@ -1,12 +1,13 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUp, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { Logo } from './Logo';
 import { SCHOOL } from '../data/seed';
 
-const quickLinks = [
+const quickLinks: Array<{ label: string; href?: string; to?: string }> = [
   { href: '#about', label: 'دربارهٔ مدرسه' },
   { href: '#paths', label: 'مسیرهای یادگیری' },
   { href: '#campus', label: 'زندگی در مدرسه' },
+  { to: '/exams', label: 'نمونه سوالات و آزمون‌ها' },
   { href: '#guides', label: 'راهنمای سامانه' },
   { href: '#news', label: 'اطلاعیه‌ها' },
   { href: '#links', label: 'پیوندهای مفید' },
@@ -19,6 +20,10 @@ const portalLinks = [
 ];
 
 export function SiteFooter() {
+  const { pathname } = useLocation();
+  const onHome = pathname === '/';
+  const anchor = (href: string) => (onHome ? href : `/${href}`);
+
   return (
     <footer className="site-footer" id="contact">
       <div className="container footer-top">
@@ -32,11 +37,17 @@ export function SiteFooter() {
 
         <div className="footer-col">
           <h3>دسترسی سریع</h3>
-          {quickLinks.map((link) => (
-            <a key={link.href} href={link.href}>
-              {link.label}
-            </a>
-          ))}
+          {quickLinks.map((link) =>
+            link.to ? (
+              <Link key={link.label} to={link.to}>
+                {link.label}
+              </Link>
+            ) : (
+              <a key={link.label} href={anchor(link.href ?? '#')}>
+                {link.label}
+              </a>
+            ),
+          )}
         </div>
 
         <div className="footer-col">
@@ -78,7 +89,7 @@ export function SiteFooter() {
         <span className="footer-domain" dir="ltr">
           {SCHOOL.domain}
         </span>
-        <a href="#top" className="back-top" aria-label="بازگشت به بالای صفحه">
+        <a href={anchor('#top')} className="back-top" aria-label="بازگشت به بالای صفحه">
           <ArrowUp size={17} />
           بالا
         </a>

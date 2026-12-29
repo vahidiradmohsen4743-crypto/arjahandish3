@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   CalendarCheck,
   ClipboardList,
+  FileText,
   Megaphone,
   UsersRound,
 } from 'lucide-react';
@@ -10,12 +11,14 @@ import { useData } from '../../context/DataContext';
 import { DashboardLayout, type DashTab } from '../../components/dashboard/DashboardLayout';
 import { AnnouncementList, Panel } from '../../components/dashboard/ui';
 import { AttendanceManager } from './teacher/AttendanceManager';
+import { ExamManager } from './teacher/ExamManager';
 import { GradesManager } from './teacher/GradesManager';
 import { TeacherStudents } from './teacher/TeacherStudents';
 
 const tabs: DashTab[] = [
   { id: 'grades', label: 'ثبت نمرات', icon: ClipboardList },
   { id: 'attendance', label: 'حضور و غیاب', icon: CalendarCheck },
+  { id: 'exams', label: 'نمونه سوالات', icon: FileText },
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
   { id: 'news', label: 'اطلاعیه‌ها', icon: Megaphone },
 ];
@@ -34,6 +37,8 @@ export function TeacherDashboard() {
       {tab === 'grades' &&
         (teacher ? <GradesManager teacher={teacher} /> : <NoTeacherPanel />)}
       {tab === 'attendance' && <AttendanceManager />}
+      {tab === 'exams' &&
+        (teacher ? <ExamManager teacher={teacher} /> : <NoTeacherPanel />)}
       {tab === 'students' &&
         (teacher ? (
           <TeacherStudents teacher={teacher} />

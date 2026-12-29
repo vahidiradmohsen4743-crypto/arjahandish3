@@ -11,12 +11,15 @@ import { createSeedData } from '../data/seed';
 import type {
   Announcement,
   AttendanceInput,
+  ExamKind,
+  ExamSample,
   Grade,
   GradeInput,
   MediaItem,
   MediaKind,
   SchoolData,
   Teacher,
+  Term,
 } from '../types';
 import {
   loadStoredMedia,
@@ -24,6 +27,12 @@ import {
   storeMedia,
   type StoredMedia,
 } from '../lib/mediaStore';
+import {
+  loadStoredExams,
+  removeStoredExam,
+  storeExam,
+  type StoredExam,
+} from '../lib/examStore';
 
 const DATA_KEY = 'arja-andish-data-v1';
 const DATA_VERSION = 1;
@@ -42,6 +51,19 @@ interface DataContextValue {
   media: MediaItem[];
   addMedia: (input: { file: File; kind: MediaKind; caption: string }) => Promise<MediaItem>;
   deleteMedia: (id: string) => Promise<void>;
+  exams: ExamSample[];
+  addExam: (input: {
+    file: File;
+    title: string;
+    subjectId: string;
+    classId: string;
+    kind: ExamKind;
+    term: Term;
+    note: string;
+    uploaderId: string;
+    uploaderName: string;
+  }) => Promise<ExamSample>;
+  deleteExam: (id: string) => Promise<void>;
   addAnnouncement: (input: Omit<Announcement, 'id'>) => string;
   deleteAnnouncement: (id: string) => void;
   togglePinned: (id: string) => void;
@@ -88,6 +110,7 @@ function makeGrade(input: GradeInput, updatedAt: string): Grade {
 export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<SchoolData>(loadInitialData);
   const [media, setMedia] = useState<MediaItem[]>([]);
+  const [exams, setExams] = useState<ExamSample[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -113,6 +136,43 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         // Storage unavailable: the gallery stays empty.
+      });
+    return () => {
+      active = false;
+      created.forEach((src) => URL.revokeObjectURL(src));
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const created: string[] = [];
+    loadStoredExams()
+      .then((stored) => {
+        if (!active) return;
+        const items: ExamSample[] = stored.map((item) => {
+          const src = URL.createObjectURL(item.blob);
+          created.push(src);
+          return {
+            id: item.id,
+            title: item.title,
+            subjectId: item.subjectId,
+            classId: item.classId,
+            kind: item.kind,
+            term: item.term,
+            note: item.note,
+            uploaderId: item.uploaderId,
+            uploaderName: item.uploaderName,
+            date: item.date,
+            src,
+            fileName: item.fileName,
+            size: item.size,
+            mime: item.mime,
+          };
+        });
+        setExams(items);
+      })
+      .catch(() => {
+        // Storage unavailable: the exam bank stays empty.
       });
     return () => {
       active = false;
@@ -309,6 +369,78 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const addExam = useCallback(
+    async ({
+      file,
+      title,
+      subjectId,
+      classId,
+      kind,
+      term,
+      note,
+      uploaderId,
+      uploaderName,
+    }: {
+      file: File;
+      title: string;
+      subjectId: string;
+      classId: string;
+      kind: ExamKind;
+      term: Term;
+      note: string;
+      uploaderId: string;
+      uploaderName: string;
+    }): Promise<ExamSample> => {
+      const id = `e-${Date.now()}`;
+      const mime = file.type || 'application/octet-stream';
+      const stored: StoredExam = {
+        id,
+        title,
+        subjectId,
+        classId,
+        kind,
+        term,
+        note,
+        uploaderId,
+        uploaderName,
+        date: new Date().toISOString().slice(0, 10),
+        fileName: file.name,
+        size: file.size,
+        mime,
+        blob: file,
+      };
+      await storeExam(stored);
+      const item: ExamSample = {
+        id,
+        title,
+        subjectId,
+        classId,
+        kind,
+        term,
+        note,
+        uploaderId,
+        uploaderName,
+        date: stored.date,
+        src: URL.createObjectURL(file),
+        fileName: stored.fileName,
+        size: stored.size,
+        mime,
+      };
+      setExams((prev) => [item, ...prev]);
+      return item;
+    },
+    [],
+  );
+
+  const deleteExam = useCallback(async (id: string) => {
+    await removeStoredExam(id);
+    setExams((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.src);
+      return prev.filter((item) => item.id !== id);
+    });
+  }, []);
+
   const addAnnouncement = useCallback((input: Omit<Announcement, 'id'>): string => {
     const id = `n-${Date.now()}`;
     setData((prev) => ({
@@ -353,6 +485,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       media,
       addMedia,
       deleteMedia,
+      exams,
+      addExam,
+      deleteExam,
       addAnnouncement,
       deleteAnnouncement,
       togglePinned,
@@ -372,6 +507,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       media,
       addMedia,
       deleteMedia,
+      exams,
+      addExam,
+      deleteExam,
       addAnnouncement,
       deleteAnnouncement,
       togglePinned,

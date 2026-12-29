@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   BookOpen,
   CalendarCheck,
+  FileText,
   Info,
   LayoutDashboard,
   Megaphone,
@@ -18,19 +19,21 @@ import {
   OverviewPanel,
   Panel,
 } from '../../components/dashboard/ui';
-import { faPercent, faScore } from '../../lib/format';
+import { faNumber, faPercent, faScore } from '../../lib/format';
+import { ExamLibrary } from '../../components/ExamLibrary';
 import { attendanceStats, overallAverage, scoreMeta } from '../../lib/metrics';
 
 const baseTabs: DashTab[] = [
   { id: 'overview', label: 'نمای کلی', icon: LayoutDashboard },
   { id: 'grades', label: 'کارنامه', icon: BookOpen },
   { id: 'attendance', label: 'حضور و غیاب', icon: CalendarCheck },
+  { id: 'exams', label: 'نمونه سوالات', icon: FileText },
   { id: 'news', label: 'اطلاعیه‌ها', icon: Megaphone },
 ];
 
 export function LearningPortal({ role }: { role: 'student' | 'parent' }) {
   const { user } = useAuth();
-  const { data } = useData();
+  const { data, exams } = useData();
   const [tab, setTab] = useState('overview');
   const [childId, setChildId] = useState('');
   if (!user) return null;
@@ -196,6 +199,35 @@ export function LearningPortal({ role }: { role: 'student' | 'parent' }) {
             <Info size={16} /> غیبت «موجه» با هماهنگی خانواده ثبت شده و در درصد
             حضور به‌عنوان غیبت غیرموجه محاسبه نمی‌شود
           </Notice>
+        </div>
+      )}
+
+      {active === 'exams' && (
+        <div className="page-stack">
+          <div className="page-head">
+            <div>
+              <span className="eyebrow">
+                <span className="eyebrow-dot" />
+                بانک نمونه سوال و آزمون
+              </span>
+              <h2>نمونه سوالات و آزمون‌ها</h2>
+              <p>
+                نمونه سوال‌ها و آزمون‌هایی که دبیران مدرسه منتشر کرده‌اند را ببین
+                و فایل هر درس را دانلود کن
+              </p>
+            </div>
+            <div className="page-head-chips">
+              <span className="soft-chip">
+                {faNumber(exams.length, 'integer')} فایل
+              </span>
+            </div>
+          </div>
+          <Panel
+            title="فایل‌های آمادهٔ دانلود"
+            subtitle="بر اساس درس، پایه و نوع فیلتر کن"
+          >
+            <ExamLibrary />
+          </Panel>
         </div>
       )}
 

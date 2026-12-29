@@ -6513,6 +6513,256 @@ div[id] {
   cursor: pointer;
 }
 
+/* ---------------------------------- Exam bank ---------------------------------- */
+
+.exams-page {
+  min-height: 62vh;
+  padding: 38px 0 72px;
+  background: var(--paper);
+}
+
+.exams-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.exams-hero h1 {
+  margin-top: 8px;
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.exams-hero p {
+  max-width: 62ch;
+  margin-top: 8px;
+  color: var(--muted);
+  line-height: 1.9;
+}
+
+.exams-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.exams-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+}
+
+.exam-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.exam-filter span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.exam-filter input,
+.exam-filter select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.exam-filter input:focus,
+.exam-filter select:focus {
+  outline: 2px solid rgba(47, 139, 132, 0.35);
+  outline-offset: 1px;
+  border-color: var(--teal-2);
+}
+
+.exam-count {
+  margin: 14px 0 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.exam-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.exam-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 8px 26px rgba(12, 47, 44, 0.04);
+}
+
+.exam-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.exam-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  background: rgba(216, 231, 222, 0.65);
+  color: var(--teal);
+}
+
+.exam-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.exam-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exam-badges .soft-chip {
+  padding: 3px 9px;
+  font-size: 0.66rem;
+}
+
+.exam-card h2 {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.7;
+}
+
+.exam-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.9;
+}
+
+.exam-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.exam-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.exam-card-meta small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.exam-card-foot .btn {
+  flex: none;
+}
+
+.exam-table {
+  min-width: 820px;
+}
+
+.exam-title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.6;
+}
+
+.exam-title-cell strong {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.exam-title-cell small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.exam-type-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.exam-type-cell small {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.exam-file-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 190px;
+}
+
+.exam-file-cell span {
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.exam-file-cell small {
+  color: var(--muted);
+  font-size: 0.67rem;
+}
+
+.exam-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.exam-actions .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .exams-page {
+    padding: 26px 0 52px;
+  }
+
+  .exam-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -76,6 +76,25 @@ export interface Announcement {
   pinned: boolean;
 }
 
+export type ExamKind = 'sample' | 'exam';
+
+export interface ExamSample {
+  id: string;
+  title: string;
+  subjectId: string;
+  classId: string;
+  kind: ExamKind;
+  term: Term;
+  note: string;
+  uploaderId: string;
+  uploaderName: string;
+  date: string;
+  src: string;
+  fileName: string;
+  size: number;
+  mime: string;
+}
+
 export type MediaKind = 'image' | 'video';
 
 export interface MediaItem {

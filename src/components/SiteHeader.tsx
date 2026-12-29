@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ChevronDown, Menu, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SCHOOL } from '../data/seed';
 
-const NAV_LINKS = [
+const NAV_LINKS: Array<{ label: string; href?: string; to?: string }> = [
   { href: '#about', label: 'دربارهٔ مدرسه' },
   { href: '#paths', label: 'مسیرهای یادگیری' },
   { href: '#campus', label: 'زندگی در مدرسه' },
+  { to: '/exams', label: 'نمونه سوالات' },
   { href: '#guides', label: 'راهنمای سامانه' },
   { href: '#news', label: 'اطلاعیه‌ها' },
   { href: '#links', label: 'پیوندهای مفید' },
@@ -30,6 +31,7 @@ const MEGA_COLUMNS: Array<{
       { label: 'معرفی و بیانیهٔ تربیتی', href: '#about' },
       { label: 'مسیرهای یادگیری', href: '#paths' },
       { label: 'امکانات و زندگی در مدرسه', href: '#campus' },
+      { label: 'نمونه سوالات و آزمون‌ها', to: '/exams' },
       { label: 'نمونهٔ کارنامه', href: '#families' },
     ],
   },
@@ -46,6 +48,9 @@ const MEGA_COLUMNS: Array<{
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const onHome = pathname === '/';
+  const anchor = (href: string) => (onHome ? href : `/${href}`);
 
   return (
     <header className="site-header-wrap">
@@ -62,7 +67,7 @@ export function SiteHeader() {
           <div className="top-strip-main">
             <span className="top-strip-pill">پذیرش</span>
             <span>ثبت‌نام پایه دهم، سال تحصیلی {SCHOOL.year} آغاز شد</span>
-            <a href="#cta" className="top-strip-link">
+            <a href={anchor('#cta')} className="top-strip-link">
               درخواست بازدید
             </a>
           </div>
@@ -79,7 +84,7 @@ export function SiteHeader() {
 
           <nav className="desktop-nav" aria-label="ناوبری اصلی">
             <div className="nav-item nav-item--mega">
-              <a href="#about" className="nav-trigger" aria-haspopup="true">
+              <a href={anchor('#about')} className="nav-trigger" aria-haspopup="true">
                 دربارهٔ مدرسه
                 <ChevronDown size={15} aria-hidden="true" />
               </a>
@@ -93,8 +98,8 @@ export function SiteHeader() {
                         <Link key={link.label} to={link.to}>
                           {link.label}
                         </Link>
-                      ) : (
-                        <a key={link.label} href={link.href}>
+                      )                       : (
+                        <a key={link.label} href={anchor(link.href ?? '#')}>
                           {link.label}
                         </a>
                       ),
@@ -106,7 +111,7 @@ export function SiteHeader() {
                   <span className="mega-cta-kicker">میز خدمت</span>
                   <strong>درخواست بازدید حضوری</strong>
                   <span>برای آشنایی با فضای مدرسه، با ما هماهنگ کنید</span>
-                  <a href="#cta" className="btn btn--primary btn--sm">
+                  <a href={anchor('#cta')} className="btn btn--primary btn--sm">
                     درخواست بازدید
                     <ArrowLeft size={15} />
                   </a>
@@ -114,11 +119,17 @@ export function SiteHeader() {
               </div>
             </div>
 
-            {NAV_LINKS.slice(1).map((link) => (
-              <a key={link.href} href={link.href}>
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.slice(1).map((link) =>
+              link.to ? (
+                <Link key={link.label} to={link.to}>
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.label} href={anchor(link.href ?? '#')}>
+                  {link.label}
+                </a>
+              ),
+            )}
           </nav>
 
           <div className="header-actions">
@@ -142,11 +153,25 @@ export function SiteHeader() {
         {open && (
           <div className="mobile-nav">
             <nav className="container" aria-label="ناوبری موبایل">
-              {NAV_LINKS.map((link) => (
-                <a key={link.href} href={link.href} onClick={() => setOpen(false)}>
-                  {link.label}
-                </a>
-              ))}
+              {NAV_LINKS.map((link) =>
+                link.to ? (
+                  <Link
+                    key={link.label}
+                    to={link.to}
+                    onClick={() => setOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={link.label}
+                    href={anchor(link.href ?? '#')}
+                    onClick={() => setOpen(false)}
+                  >
+                    {link.label}
+                  </a>
+                ),
+              )}
               <Link to="/login" className="btn btn--primary" onClick={() => setOpen(false)}>
                 ورود به سامانه
                 <ArrowLeft size={16} />

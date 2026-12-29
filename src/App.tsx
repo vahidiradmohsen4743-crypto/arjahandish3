@@ -11,6 +11,7 @@ import { DataProvider } from './context/DataContext';
 import { ROLE_HOME } from './data/seed';
 import type { Role } from './types';
 import { Home } from './pages/Home';
+import { Exams } from './pages/Exams';
 import { Login } from './pages/Login';
 import { StudentDashboard } from './pages/dashboards/StudentDashboard';
 import { TeacherDashboard } from './pages/dashboards/TeacherDashboard';
@@ -57,6 +58,7 @@ export default function App() {
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/exams" element={<Exams />} />
             <Route path="/login" element={<Login />} />
             <Route
               path="/student"
