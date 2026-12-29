@@ -304,6 +304,7 @@ div[id] {
   width: 48px;
   height: 48px;
   flex: none;
+  object-fit: contain;
 }
 
 .brand-text {
