@@ -108,6 +108,25 @@ export interface MediaItem {
   mime: string;
 }
 
+export interface BlogArticleSummary {
+  id: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  authorId: string;
+  authorName: string;
+  date: string;
+  src: string;
+  imageName: string;
+  size: number;
+  mime: string;
+}
+
+export interface BlogArticle extends BlogArticleSummary {
+  content: string;
+  authorId: string;
+}
+
 export interface User {
   id: string;
   username: string;

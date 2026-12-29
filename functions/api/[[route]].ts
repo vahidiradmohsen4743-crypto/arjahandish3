@@ -48,6 +48,22 @@ interface ExamRecord {
   assetId: number;
 }
 
+interface ArticleRecord {
+  id: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  content: string;
+  authorId: string;
+  authorName: string;
+  date: string;
+  imageName: string;
+  size: number;
+  mime: string;
+  assetName: string;
+  assetId: number;
+}
+
 const RELEASE_TAG = 'storage-v1';
 const RELEASE_NAME = 'Arja Andish storage files';
 const STORAGE_PREFIX = 'storage';
@@ -71,6 +87,8 @@ const DOC_MIMES: Record<string, string> = {
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
 const MAX_EXAM_BYTES = 25 * 1024 * 1024;
+const MAX_ARTICLE_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_ARTICLE_CONTENT = 50000;
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -142,7 +160,7 @@ async function gh(
   });
 }
 
-async function readIndex<T>(env: Env, type: 'media' | 'exams'): Promise<T[]> {
+async function readIndex<T>(env: Env, type: 'media' | 'exams' | 'articles'): Promise<T[]> {
   const res = await gh(
     env,
     `/contents/${STORAGE_PREFIX}/${type}/index.json?ref=${encodeURIComponent(env.STORAGE_BRANCH)}`,
@@ -157,7 +175,7 @@ async function readIndex<T>(env: Env, type: 'media' | 'exams'): Promise<T[]> {
 
 async function writeIndex<T>(
   env: Env,
-  type: 'media' | 'exams',
+  type: 'media' | 'exams' | 'articles',
   items: T[],
   message: string,
 ): Promise<void> {
@@ -297,6 +315,24 @@ function publicExam(record: ExamRecord) {
   };
 }
 
+function publicArticle(record: ArticleRecord, full = false) {
+  const base = {
+    id: record.id,
+    title: record.title,
+    category: record.category,
+    excerpt: record.excerpt,
+    authorId: record.authorId,
+    authorName: record.authorName,
+    date: record.date,
+    src: `/api/files/${record.assetName}?v=${record.assetId}`,
+    imageName: record.imageName,
+    size: record.size,
+    mime: record.mime,
+  };
+  if (!full) return base;
+  return { ...base, content: record.content, authorId: record.authorId };
+}
+
 async function handleLibrary(env: Env): Promise<Response> {
   const [media, exams] = await Promise.all([
     readIndex<MediaRecord>(env, 'media'),
@@ -410,12 +446,65 @@ async function handleUploadExam(request: Request, env: Env): Promise<Response> {
   return json(publicExam(record), 201);
 }
 
+async function handleUploadArticle(request: Request, env: Env): Promise<Response> {
+  const form = await request.formData();
+  const file = form.get('file');
+  if (!(file instanceof File)) return errorJson('no-file', 400);
+
+  const title = cleanText(form.get('title'), 120);
+  if (title.length < 3) return errorJson('bad-title', 400);
+  const category = cleanText(form.get('category'), 40) || 'عمومی';
+  const excerpt = cleanText(form.get('excerpt'), 280);
+  const content = cleanText(form.get('content'), MAX_ARTICLE_CONTENT);
+  if (content.length < 20) return errorJson('bad-content', 400);
+  const authorId = cleanText(form.get('authorId'), 40) || 'teacher';
+  const authorName = cleanText(form.get('authorName'), 80) || 'دبیر';
+
+  const ext = fileExtension(file.name);
+  const mime = IMAGE_MIMES[ext];
+  if (!mime) return errorJson('bad-image-type', 400);
+  if (file.size > MAX_ARTICLE_IMAGE_BYTES) return errorJson('too-large', 413);
+  if (file.size === 0) return errorJson('empty-file', 400);
+
+  const id = makeId('a');
+  const assetName = `blog-${id}.${ext}`;
+  const release = await getRelease(env);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const asset = await uploadAsset(env, release, assetName, mime, bytes);
+
+  const record: ArticleRecord = {
+    id,
+    title,
+    category,
+    excerpt: excerpt || content.slice(0, 160),
+    content,
+    authorId,
+    authorName,
+    date: today(),
+    imageName: cleanText(file.name, 120) || assetName,
+    size: file.size,
+    mime,
+    assetName,
+    assetId: asset.id,
+  };
+
+  try {
+    const index = await readIndex<ArticleRecord>(env, 'articles');
+    index.unshift(record);
+    await writeIndex(env, 'articles', index, `Add article ${id}`);
+  } catch (error) {
+    await deleteAsset(env, asset.id);
+    throw error;
+  }
+  return json(publicArticle(record, true), 201);
+}
+
 async function handleDelete(
   env: Env,
-  type: 'media' | 'exams',
+  type: 'media' | 'exams' | 'articles',
   id: string,
 ): Promise<Response> {
-  const index = await readIndex<MediaRecord | ExamRecord>(env, type);
+  const index = await readIndex<any>(env, type);
   const record = index.find((item) => item.id === id);
   if (!record) return errorJson('not-found', 404);
   const next = index.filter((item) => item.id !== id);
@@ -429,7 +518,7 @@ async function handleFile(
   request: Request,
   assetName: string,
 ): Promise<Response> {
-  if (!/^(media|exams)-[a-z0-9-]+\.[a-z0-9]+$/i.test(assetName)) {
+  if (!/^(media|exams|blog)-[a-z0-9-]+\.[a-z0-9]+$/i.test(assetName)) {
     return errorJson('not-found', 404);
   }
   const ext = assetName.split('.').pop()?.toLowerCase() ?? '';
@@ -524,6 +613,22 @@ export async function onRequest(context: Ctx): Promise<Response> {
     }
     if (method === 'POST' && parts.length === 1 && parts[0] === 'exams') {
       return await handleUploadExam(request, env);
+    }
+    if (method === 'GET' && parts.length === 1 && parts[0] === 'articles') {
+      const index = await readIndex<ArticleRecord>(env, 'articles');
+      return json({ articles: index.map((record) => publicArticle(record, false)) });
+    }
+    if (method === 'GET' && parts.length === 2 && parts[0] === 'articles') {
+      const index = await readIndex<ArticleRecord>(env, 'articles');
+      const record = index.find((item) => item.id === parts[1]);
+      if (!record) return errorJson('not-found', 404);
+      return json(publicArticle(record, true));
+    }
+    if (method === 'POST' && parts.length === 1 && parts[0] === 'articles') {
+      return await handleUploadArticle(request, env);
+    }
+    if (method === 'DELETE' && parts.length === 2 && parts[0] === 'articles') {
+      return await handleDelete(env, 'articles', parts[1]);
     }
     if (method === 'DELETE' && parts.length === 2 && parts[0] === 'media') {
       return await handleDelete(env, 'media', parts[1]);

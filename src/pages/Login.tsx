@@ -35,7 +35,7 @@ function isRole(value: string | null): value is Role {
 export function Login() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, login, registerAdmin } = useAuth();
+  const { user, login, registerAdmin, registerTeacher } = useAuth();
 
   const roleParam = searchParams.get('role');
   const initialRole: Role = isRole(roleParam) ? roleParam : 'student';
@@ -53,9 +53,9 @@ export function Login() {
     setPassword('');
   }
 
-  function enterRegister() {
+  function enterRegister(nextRole: Role = 'admin') {
     setMode('register');
-    setRole('admin');
+    setRole(nextRole === 'student' ? 'teacher' : nextRole);
     setError('');
     setPassword('');
     setConfirmPassword('');
@@ -87,19 +87,32 @@ export function Login() {
   function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    const cleanUsername = username.trim().toLowerCase();
-    if (!/^[a-z0-9_.-]{3,24}$/.test(cleanUsername)) {
-      setError(
-        'نام کاربری باید ۳ تا ۲۴ نویسهٔ انگلیسی، عدد یا . _ - باشد',
-      );
-      return;
-    }
     if (password.length < 6) {
       setError('رمز عبور باید حداقل ۶ نویسه باشد');
       return;
     }
     if (password !== confirmPassword) {
       setError('رمز عبور و تکرار آن یکسان نیستند');
+      return;
+    }
+    if (role === 'teacher') {
+      const cleanEmail = username.trim().toLowerCase();
+      const message = registerTeacher({
+        email: cleanEmail,
+        password,
+      });
+      if (message) {
+        setError(message);
+        return;
+      }
+      navigate('/teacher', { replace: true });
+      return;
+    }
+    const cleanUsername = username.trim().toLowerCase();
+    if (!/^[a-z0-9_.-]{3,24}$/.test(cleanUsername)) {
+      setError(
+        'نام کاربری باید ۳ تا ۲۴ نویسهٔ انگلیسی، عدد یا . _ - باشد',
+      );
       return;
     }
     const message = registerAdmin({ username: cleanUsername, password });
@@ -126,12 +139,24 @@ export function Login() {
         <div className="login-card">
           <div className="eyebrow">
             <span className="eyebrow-dot" />
-            {mode === 'register' ? 'ساخت حساب مدیر' : 'سامانهٔ یکپارچهٔ مدرسه'}
+            {mode === 'register'
+              ? role === 'teacher'
+                ? 'ساخت حساب دبیر'
+                : 'ساخت حساب مدیر'
+              : 'سامانهٔ یکپارچهٔ مدرسه'}
           </div>
-          <h1>{mode === 'register' ? 'ثبت‌نام مدیر سایت' : 'ورود به سامانه'}</h1>
+          <h1>
+            {mode === 'register'
+              ? role === 'teacher'
+                ? 'ثبت‌نام دبیر'
+                : 'ثبت‌نام مدیر'
+              : 'ورود به سامانه'}
+          </h1>
           <p className="login-intro">
             {mode === 'register'
-              ? 'نام کاربری و رمز عبور خودتان را انتخاب کنید تا حساب مدیر ساخته شود و مستقیم وارد پنل شوید'
+              ? role === 'teacher'
+                ? 'با ایمیل و رمز عبور خود حساب دبیر بسازید و مستقیم وارد پنل شوید'
+                : 'نام کاربری و رمز عبور خودتان را انتخاب کنید تا حساب مدیر ساخته شود و مستقیم وارد پنل شوید'
               : 'نقش خود را انتخاب کنید تا وارد فضای مخصوصتان شوید'}
           </p>
 
@@ -148,10 +173,13 @@ export function Login() {
             </div>
           )}
 
-          {mode === 'login' && (
+          {(mode === 'login' || mode === 'register') && (
             <>
               <div className="role-tabs" role="tablist" aria-label="انتخاب نقش">
-                {roleOptions.map((option) => {
+                {(mode === 'register'
+                  ? roleOptions.filter((item) => item.role !== 'student')
+                  : roleOptions
+                ).map((option) => {
                   const Icon = option.icon;
                   const active = option.role === role;
                   return (
@@ -161,7 +189,11 @@ export function Login() {
                       role="tab"
                       aria-selected={active}
                       className={`role-tab${active ? ' is-active' : ''}`}
-                      onClick={() => chooseRole(option.role)}
+                      onClick={() =>
+                        mode === 'register'
+                          ? setRole(option.role)
+                          : chooseRole(option.role)
+                      }
                     >
                       <span className="role-tab-icon">
                         <Icon size={21} />
@@ -171,10 +203,12 @@ export function Login() {
                   );
                 })}
               </div>
-              <p className="role-hint">
-                <Sparkles size={15} />
-                {roleOptions.find((option) => option.role === role)?.hint}
-              </p>
+              {mode === 'login' && (
+                <p className="role-hint">
+                  <Sparkles size={15} />
+                  {roleOptions.find((option) => option.role === role)?.hint}
+                </p>
+              )}
             </>
           )}
 
@@ -184,15 +218,23 @@ export function Login() {
             noValidate
           >
             <label className="field">
-              <span className="field-label">نام کاربری</span>
+              <span className="field-label">
+                {mode === 'register' && role === 'teacher' ? 'ایمیل' : 'نام کاربری'}
+              </span>
               <span className="input-wrap">
                 <UserRound size={18} aria-hidden="true" />
                 <input
-                  type="text"
+                  type={mode === 'register' && role === 'teacher' ? 'email' : 'text'}
                   dir="ltr"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  placeholder={mode === 'register' ? 'مثلاً manager' : 'نام کاربری'}
+                  placeholder={
+                    mode === 'register' && role === 'teacher'
+                      ? 'teacher@school.ir'
+                      : mode === 'register'
+                        ? 'مثلاً manager'
+                        : 'نام کاربری'
+                  }
                   autoComplete="username"
                   spellCheck={false}
                 />
@@ -249,7 +291,9 @@ export function Login() {
 
             <button type="submit" className="btn btn--primary btn--lg btn--block">
               {mode === 'register'
-                ? 'ثبت‌نام و ورود به پنل مدیر'
+                ? role === 'teacher'
+                  ? 'ثبت‌نام و ورود به پنل دبیر'
+                  : 'ثبت‌نام و ورود به پنل مدیر'
                 : `ورود به پنل ${ROLE_LABELS[role]}`}
               <ArrowLeft size={18} />
             </button>
@@ -257,9 +301,14 @@ export function Login() {
 
           {mode === 'login' ? (
             <p className="auth-alt">
-              حساب مدیر سایت ندارید؟
-              <button type="button" className="text-link" onClick={enterRegister}>
-                ثبت‌نام مدیر سایت
+              حساب ندارید؟
+              <button type="button" className="text-link" onClick={() => enterRegister('teacher')}>
+                ثبت‌نام دبیر
+                <ArrowLeft size={15} />
+              </button>
+              {' · '}
+              <button type="button" className="text-link" onClick={() => enterRegister('admin')}>
+                ثبت‌نام مدیر
                 <ArrowLeft size={15} />
               </button>
             </p>

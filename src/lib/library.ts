@@ -1,4 +1,12 @@
-import type { ExamKind, ExamSample, MediaItem, MediaKind, Term } from '../types';
+import type {
+  BlogArticle,
+  BlogArticleSummary,
+  ExamKind,
+  ExamSample,
+  MediaItem,
+  MediaKind,
+  Term,
+} from '../types';
 
 /** Shared client for the Cloudflare Pages Functions API (GitHub-backed storage). */
 
@@ -87,6 +95,52 @@ export async function uploadExam(input: {
 
 export async function deleteExamItem(id: string): Promise<void> {
   const response = await fetch(`/api/exams/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: CLIENT_HEADERS,
+  });
+  await readJson<{ ok: boolean }>(response);
+}
+
+export async function fetchArticles(): Promise<BlogArticleSummary[]> {
+  const response = await fetch('/api/articles', { cache: 'no-store' });
+  const payload = await readJson<{ articles?: BlogArticleSummary[] }>(response);
+  return Array.isArray(payload.articles) ? payload.articles : [];
+}
+
+export async function fetchArticle(id: string): Promise<BlogArticle> {
+  const response = await fetch(`/api/articles/${encodeURIComponent(id)}`, {
+    cache: 'no-store',
+  });
+  return readJson<BlogArticle>(response);
+}
+
+export async function uploadArticle(input: {
+  file: File;
+  title: string;
+  category: string;
+  excerpt: string;
+  content: string;
+  authorId: string;
+  authorName: string;
+}): Promise<BlogArticle> {
+  const body = new FormData();
+  body.append('file', input.file);
+  body.append('title', input.title);
+  body.append('category', input.category);
+  body.append('excerpt', input.excerpt);
+  body.append('content', input.content);
+  body.append('authorId', input.authorId);
+  body.append('authorName', input.authorName);
+  const response = await fetch('/api/articles', {
+    method: 'POST',
+    headers: CLIENT_HEADERS,
+    body,
+  });
+  return readJson<BlogArticle>(response);
+}
+
+export async function deleteArticle(id: string): Promise<void> {
+  const response = await fetch(`/api/articles/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: CLIENT_HEADERS,
   });

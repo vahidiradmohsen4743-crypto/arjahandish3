@@ -10,6 +10,7 @@ const NAV_LINKS: Array<{ label: string; href?: string; to?: string }> = [
   { href: '#paths', label: 'مسیرهای یادگیری' },
   { href: '#campus', label: 'زندگی در مدرسه' },
   { to: '/exams', label: 'نمونه سوالات' },
+  { to: '/blog', label: 'وبلاگ' },
   { href: '#guides', label: 'راهنمای سامانه' },
   { href: '#news', label: 'اطلاعیه‌ها' },
   { href: '#links', label: 'پیوندهای مفید' },

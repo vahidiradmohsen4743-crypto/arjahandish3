@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   CalendarCheck,
   ClipboardList,
+  BookOpen,
   FileText,
   Megaphone,
   UsersRound,
@@ -12,6 +13,7 @@ import { DashboardLayout, type DashTab } from '../../components/dashboard/Dashbo
 import { AnnouncementList, Panel } from '../../components/dashboard/ui';
 import { AttendanceManager } from './teacher/AttendanceManager';
 import { ExamManager } from './teacher/ExamManager';
+import { BlogManager } from './teacher/BlogManager';
 import { GradesManager } from './teacher/GradesManager';
 import { TeacherStudents } from './teacher/TeacherStudents';
 
@@ -19,6 +21,7 @@ const tabs: DashTab[] = [
   { id: 'grades', label: 'ثبت نمرات', icon: ClipboardList },
   { id: 'attendance', label: 'حضور و غیاب', icon: CalendarCheck },
   { id: 'exams', label: 'نمونه سوالات', icon: FileText },
+  { id: 'blog', label: 'وبلاگ', icon: BookOpen },
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
   { id: 'news', label: 'اطلاعیه‌ها', icon: Megaphone },
 ];
@@ -39,6 +42,7 @@ export function TeacherDashboard() {
       {tab === 'attendance' && <AttendanceManager />}
       {tab === 'exams' &&
         (teacher ? <ExamManager teacher={teacher} /> : <NoTeacherPanel />)}
+      {tab === 'blog' && <BlogManager />}
       {tab === 'students' &&
         (teacher ? (
           <TeacherStudents teacher={teacher} />

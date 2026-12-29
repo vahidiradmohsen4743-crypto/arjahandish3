@@ -17,6 +17,7 @@ import type { Role, User } from '../types';
 
 const SESSION_KEY = 'arja-andish-session-v1';
 const ACCOUNTS_KEY = 'arja-andish-admin-accounts-v1';
+const TEACHER_ACCOUNTS_KEY = 'arja-andish-teacher-accounts-v1';
 
 interface AuthContextValue {
   user: User | null;
@@ -26,6 +27,11 @@ interface AuthContextValue {
   loginLog: LoginRecord[];
   registerAdmin: (input: {
     username: string;
+    password: string;
+    name?: string;
+  }) => string | null;
+  registerTeacher: (input: {
+    email: string;
     password: string;
     name?: string;
   }) => string | null;
@@ -53,8 +59,36 @@ function readAdminAccounts(): User[] {
   }
 }
 
+function readTeacherAccounts(): User[] {
+  try {
+    const raw = window.localStorage.getItem(TEACHER_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is User =>
+        !!item &&
+        typeof item === 'object' &&
+        typeof (item as User).id === 'string' &&
+        typeof (item as User).username === 'string' &&
+        typeof (item as User).password === 'string' &&
+        (item as User).role === 'teacher',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveTeacherAccounts(accounts: User[]) {
+  try {
+    window.localStorage.setItem(TEACHER_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // Storage full or blocked: the account still works for this tab.
+  }
+}
+
 function readAllUsers(): User[] {
-  return [...DEMO_USERS, ...readAdminAccounts()];
+  return [...DEMO_USERS, ...readAdminAccounts(), ...readTeacherAccounts()];
 }
 
 function saveAdminAccounts(accounts: User[]) {
@@ -167,14 +201,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist, recordLogin],
   );
 
+  const registerTeacher = useCallback(
+    ({
+      email,
+      password,
+      name,
+    }: {
+      email: string;
+      password: string;
+      name?: string;
+    }): string | null => {
+      const normalized = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+        return 'ایمیل معتبر نیست';
+      }
+      if (
+        readAllUsers().some((item) => item.username.toLowerCase() === normalized)
+      ) {
+        return 'این ایمیل قبلاً ثبت شده است ایمیل دیگری انتخاب کنید';
+      }
+      const account: User = {
+        id: `u-${Date.now()}`,
+        username: normalized,
+        password,
+        role: 'teacher',
+        name: name?.trim() || normalized.split('@')[0],
+        title: 'دبیر',
+        profileId: `t-${Date.now()}`,
+      };
+      saveTeacherAccounts([...readTeacherAccounts(), account]);
+      setUser(account);
+      persist(account);
+      recordLogin(account);
+      return null;
+    },
+    [persist, recordLogin],
+  );
+
   const logout = useCallback(() => {
     setUser(null);
     persist(null);
   }, [persist]);
 
   const value = useMemo(
-    () => ({ user, login, quickLogin, logout, loginLog, registerAdmin }),
-    [user, login, quickLogin, logout, loginLog, registerAdmin],
+    () => ({ user, login, quickLogin, logout, loginLog, registerAdmin, registerTeacher }),
+    [user, login, quickLogin, logout, loginLog, registerAdmin, registerTeacher],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
