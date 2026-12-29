@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   CalendarCheck,
   CheckCircle2,
+  ClipboardList,
   Download,
   LayoutDashboard,
   Megaphone,
@@ -49,11 +50,16 @@ import {
   StatCard,
 } from '../../components/dashboard/ui';
 import type { Role } from '../../types';
+import { AttendanceManager } from './teacher/AttendanceManager';
+import { GradesManager } from './teacher/GradesManager';
 
 const tabs: DashTab[] = [
   { id: 'overview', label: 'نمای کلی', icon: LayoutDashboard },
-  { id: 'announcements', label: 'مدیریت اطلاعیه‌ها', icon: Megaphone },
+  { id: 'grades', label: 'ثبت نمرات', icon: ClipboardList },
+  { id: 'attendance', label: 'حضور و غیاب', icon: CalendarCheck },
+  { id: 'teachers', label: 'دبیران', icon: Presentation },
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
+  { id: 'announcements', label: 'مدیریت اطلاعیه‌ها', icon: Megaphone },
   { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
 ];
 
@@ -84,6 +90,9 @@ export function AdminDashboard() {
       {tab === 'overview' && (
         <AdminOverview adminName={user.name} onNavigate={setTab} />
       )}
+      {tab === 'grades' && <GradesManager admin />}
+      {tab === 'attendance' && <AttendanceManager admin />}
+      {tab === 'teachers' && <TeachersManager />}
       {tab === 'announcements' && <AnnouncementsManager />}
       {tab === 'students' && <StudentsRoster />}
       {tab === 'accounts' && <AccountsSettings />}
@@ -188,6 +197,36 @@ function AdminOverview({
           <span>
             <strong>فهرست دانش‌آموزان</strong>
             <small>معدل، حضور و اطلاعات ولی</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('grades')}>
+          <span className="quick-icon quick-icon--coral">
+            <ClipboardList size={21} />
+          </span>
+          <span>
+            <strong>ثبت و ویرایش نمره‌ها</strong>
+            <small>همهٔ درس‌ها و کلاس‌ها؛ ثبت، تغییر یا حذف نمره</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('attendance')}>
+          <span className="quick-icon quick-icon--teal">
+            <CalendarCheck size={21} />
+          </span>
+          <span>
+            <strong>ثبت حضور و غیاب</strong>
+            <small>ثبت روزانه، تغییر وضعیت یا حذف ثبت</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('teachers')}>
+          <span className="quick-icon quick-icon--gold">
+            <Presentation size={21} />
+          </span>
+          <span>
+            <strong>مدیریت دبیران</strong>
+            <small>افزودن دبیر تازه یا حذف دبیر</small>
           </span>
           <ArrowLeft size={17} />
         </button>
@@ -492,8 +531,9 @@ function StudentsRoster() {
           </span>
           <h2>فهرست دانش‌آموزان مدرسه</h2>
           <p>
-            اطلاعات کلاس، ولی، معدل و حضور هر دانش‌آموز را ببینید نمره‌ها و
-            حضور و غیاب توسط دبیران ثبت می‌شوند
+            اطلاعات کلاس، ولی، معدل و حضور هر دانش‌آموز را ببینید برای تغییر
+            نمره یا حضور و غیاب، از تب‌های «ثبت نمرات» و «حضور و غیاب» استفاده
+            کنید
           </p>
         </div>
         <div className="page-head-chips">
@@ -587,6 +627,230 @@ function StudentsRoster() {
           </table>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+/* --------------------------------- Teachers -------------------------------- */
+
+function TeachersManager() {
+  const { data, addTeacher, deleteTeacher } = useData();
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
+  const [subjectIds, setSubjectIds] = useState<string[]>([]);
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'warning';
+    text: string;
+  } | null>(null);
+
+  const subjectName = (id: string) =>
+    data.subjects.find((item) => item.id === id)?.name ?? id;
+
+  function toggleSubject(id: string) {
+    setSubjectIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    const cleanName = name.trim();
+    if (cleanName.length < 3) {
+      setMessage({
+        tone: 'warning',
+        text: 'نام و نام خانوادگی دبیر را کامل بنویسید',
+      });
+      return;
+    }
+    if (subjectIds.length === 0) {
+      setMessage({ tone: 'warning', text: 'حداقل یک درس برای دبیر انتخاب کنید' });
+      return;
+    }
+    const cleanTitle =
+      title.trim() || `دبیر ${subjectIds.map(subjectName).join(' و ')}`;
+    addTeacher({ name: cleanName, title: cleanTitle, subjectIds });
+    setMessage({
+      tone: 'success',
+      text: `دبیر «${cleanName}» اضافه شد و از این پس در فهرست دبیران دیده می‌شود`,
+    });
+    setName('');
+    setTitle('');
+    setSubjectIds([]);
+  }
+
+  const gradeCount = (teacherId: string) =>
+    data.grades.filter((grade) => grade.teacherId === teacherId).length;
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            مدیریت دبیران
+          </span>
+          <h2>دبیران مدرسه</h2>
+          <p>
+            دبیر تازه اضافه کنید یا دبیری را از فهرست حذف کنید هر دبیر یک یا چند
+            درس را پوشش می‌دهد
+          </p>
+        </div>
+        <div className="page-head-chips">
+          <span className="soft-chip">
+            <Presentation size={15} />
+            {faNumber(data.teachers.length, 'integer')} دبیر
+          </span>
+        </div>
+      </div>
+
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      <div className="work-grid">
+        <Panel
+          title="افزودن دبیر"
+          subtitle="نام، عنوان و درس‌ها را مشخص کنید"
+          action={
+            <span className="panel-icon panel-icon--gold">
+              <Plus size={19} />
+            </span>
+          }
+        >
+          <form className="admin-form" onSubmit={handleSubmit} noValidate>
+            <label className="field">
+              <span className="field-label">نام و نام خانوادگی</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="مثلاً زهرا کریمی"
+                maxLength={60}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">عنوان (اختیاری)</span>
+              <input
+                type="text"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="مثلاً دبیر ریاضی"
+                maxLength={70}
+              />
+            </label>
+            <div className="field">
+              <span className="field-label">درس‌ها</span>
+              <div
+                className="subject-checks"
+                role="group"
+                aria-label="درس‌های دبیر"
+              >
+                {data.subjects.map((subject) => {
+                  const checked = subjectIds.includes(subject.id);
+                  return (
+                    <label
+                      key={subject.id}
+                      className={`subject-check${checked ? ' is-checked' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSubject(subject.id)}
+                      />
+                      <i
+                        className="subject-dot"
+                        style={{ background: subject.color }}
+                      />
+                      {subject.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <button type="submit" className="btn btn--primary">
+              <Plus size={18} />
+              افزودن دبیر
+            </button>
+          </form>
+        </Panel>
+
+        <Panel
+          title="فهرست دبیران"
+          subtitle="حذف دبیر، نمره‌های ثبت‌شدهٔ او را پاک نمی‌کند"
+        >
+          {data.teachers.length === 0 ? (
+            <div className="empty-state">
+              <Presentation size={30} />
+              <strong>هنوز دبیری ثبت نشده است</strong>
+              <p>نخستین دبیر را از فرم کنار اضافه کنید</p>
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table teacher-table">
+                <thead>
+                  <tr>
+                    <th>دبیر</th>
+                    <th>درس‌ها</th>
+                    <th>نمره‌ها</th>
+                    <th aria-label="عملیات" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.teachers.map((teacher) => (
+                    <tr key={teacher.id}>
+                      <td>
+                        <span className="person-cell">
+                          <span className="avatar avatar--xs">
+                            {teacher.name.charAt(0)}
+                          </span>
+                          <span>
+                            <strong>{teacher.name}</strong>
+                            <small>{teacher.title}</small>
+                          </span>
+                        </span>
+                      </td>
+                      <td>
+                        <span className="teacher-subjects">
+                          {teacher.subjectIds.map((id) => (
+                            <span key={id} className="soft-chip">
+                              {subjectName(id)}
+                            </span>
+                          ))}
+                        </span>
+                      </td>
+                      <td className="muted">
+                        {faNumber(gradeCount(teacher.id), 'integer')}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn--danger"
+                          aria-label={`حذف ${teacher.name}`}
+                          title="حذف دبیر"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `دبیر «${teacher.name}» از فهرست حذف شود؟`,
+                              )
+                            ) {
+                              deleteTeacher(teacher.id);
+                              setMessage({
+                                tone: 'success',
+                                text: `دبیر «${teacher.name}» حذف شد`,
+                              });
+                            }
+                          }}
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
     </div>
   );
 }

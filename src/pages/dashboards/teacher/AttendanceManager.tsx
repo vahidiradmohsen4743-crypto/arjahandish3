@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Save,
+  Trash2,
 } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
 import {
@@ -13,8 +14,9 @@ import {
   faWeekday,
   toIsoDate,
 } from '../../../lib/format';
+import { attendanceTone } from '../../../lib/metrics';
 import type { AttendanceInput, AttendanceStatus } from '../../../types';
-import { Notice, Panel } from '../../../components/dashboard/ui';
+import { Badge, Notice, Panel } from '../../../components/dashboard/ui';
 
 type DraftEntry = { status: AttendanceStatus; note: string };
 type Draft = Record<string, DraftEntry>;
@@ -26,8 +28,8 @@ const statusOptions: { value: AttendanceStatus; label: string }[] = [
   { value: 'excused', label: 'موجه' },
 ];
 
-export function AttendanceManager() {
-  const { data, saveAttendance } = useData();
+export function AttendanceManager({ admin = false }: { admin?: boolean }) {
+  const { data, saveAttendance, deleteAttendance } = useData();
   const [date, setDate] = useState(() => toIsoDate());
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
   const [draft, setDraft] = useState<Draft>(() =>
@@ -37,8 +39,17 @@ export function AttendanceManager() {
     tone: 'success' | 'warning';
     text: string;
   } | null>(null);
+  const [showAllLog, setShowAllLog] = useState(false);
 
   const classList = data.students.filter((student) => student.classId === classId);
+  const classStudentIds = new Set(classList.map((student) => student.id));
+  const logRecords = data.attendance
+    .filter((record) => classStudentIds.has(record.studentId))
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) || a.studentId.localeCompare(b.studentId),
+    );
+  const visibleLog = showAllLog ? logRecords : logRecords.slice(0, 8);
   const schoolClass = data.classes.find((item) => item.id === classId);
   const existingCount = classList.filter((student) =>
     data.attendance.some(
@@ -278,6 +289,94 @@ export function AttendanceManager() {
           </span>
         </div>
       </Panel>
+
+      {admin && (
+        <Panel
+          title="ثبت‌های حضور و غیاب این کلاس"
+          subtitle="برای ویرایش، تاریخ و وضعیت را در بخش بالا تغییر دهید یا ثبت را حذف کنید"
+          action={
+            <span className="soft-chip">
+              {faNumber(logRecords.length, 'integer')} ثبت
+            </span>
+          }
+        >
+          {logRecords.length === 0 ? (
+            <div className="empty-state">
+              <CalendarCheck size={30} />
+              <strong>برای این کلاس هنوز حضوری ثبت نشده است</strong>
+            </div>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>دانش‌آموز</th>
+                      <th>تاریخ</th>
+                      <th>روز</th>
+                      <th>وضعیت</th>
+                      <th>توضیح</th>
+                      <th aria-label="عملیات" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleLog.map((record) => {
+                      const student = data.students.find(
+                        (item) => item.id === record.studentId,
+                      );
+                      return (
+                        <tr key={record.id}>
+                          <td>{student?.name ?? '—'}</td>
+                          <td>{faDate(record.date)}</td>
+                          <td className="muted">{faWeekday(record.date)}</td>
+                          <td>
+                            <Badge tone={attendanceTone(record.status)}>
+                              {ATTENDANCE_LABELS[record.status]}
+                            </Badge>
+                          </td>
+                          <td className="muted">{record.note || '—'}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="icon-btn icon-btn--danger"
+                              aria-label={`حذف حضور ${student?.name ?? ''} در ${faDate(record.date)}`}
+                              title="حذف ثبت حضور"
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `ثبت حضور ${student?.name ?? ''} در ${faDate(record.date)} حذف شود؟`,
+                                  )
+                                ) {
+                                  deleteAttendance(record.id);
+                                }
+                              }}
+                            >
+                              <Trash2 size={17} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {logRecords.length > 8 && (
+                <div className="table-more">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => setShowAllLog((value) => !value)}
+                  >
+                    {showAllLog
+                      ? 'نمایش کمتر'
+                      : `نمایش همهٔ ${faNumber(logRecords.length, 'integer')} ثبت`}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </Panel>
+      )}
     </div>
   );
 }

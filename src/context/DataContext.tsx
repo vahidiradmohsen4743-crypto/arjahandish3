@@ -14,6 +14,7 @@ import type {
   Grade,
   GradeInput,
   SchoolData,
+  Teacher,
 } from '../types';
 
 const DATA_KEY = 'arja-andish-data-v1';
@@ -25,6 +26,9 @@ interface DataContextValue {
   upsertGrades: (inputs: GradeInput[]) => { added: number; updated: number };
   deleteGrade: (id: string) => void;
   saveAttendance: (records: AttendanceInput[]) => { added: number; updated: number };
+  deleteAttendance: (id: string) => void;
+  addTeacher: (input: Omit<Teacher, 'id'>) => string;
+  deleteTeacher: (id: string) => void;
   addAnnouncement: (input: Omit<Announcement, 'id'>) => string;
   deleteAnnouncement: (id: string) => void;
   togglePinned: (id: string) => void;
@@ -161,6 +165,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [data.attendance],
   );
 
+  const deleteAttendance = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      attendance: prev.attendance.filter((record) => record.id !== id),
+    }));
+  }, []);
+
+  const addTeacher = useCallback((input: Omit<Teacher, 'id'>): string => {
+    const id = `t-${Date.now()}`;
+    setData((prev) => ({
+      ...prev,
+      teachers: [...prev.teachers, { ...input, id }],
+    }));
+    return id;
+  }, []);
+
+  const deleteTeacher = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      teachers: prev.teachers.filter((teacher) => teacher.id !== id),
+    }));
+  }, []);
+
   const addAnnouncement = useCallback((input: Omit<Announcement, 'id'>): string => {
     const id = `n-${Date.now()}`;
     setData((prev) => ({
@@ -197,6 +224,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       upsertGrades,
       deleteGrade,
       saveAttendance,
+      deleteAttendance,
+      addTeacher,
+      deleteTeacher,
       addAnnouncement,
       deleteAnnouncement,
       togglePinned,
@@ -208,6 +238,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       upsertGrades,
       deleteGrade,
       saveAttendance,
+      deleteAttendance,
+      addTeacher,
+      deleteTeacher,
       addAnnouncement,
       deleteAnnouncement,
       togglePinned,

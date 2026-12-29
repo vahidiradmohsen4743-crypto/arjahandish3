@@ -21,7 +21,9 @@ import type { GradeInput, Teacher, Term } from '../../../types';
 import { Notice, Panel } from '../../../components/dashboard/ui';
 
 interface GradesManagerProps {
-  teacher: Teacher;
+  teacher?: Teacher;
+  /** مدیر سایت همهٔ درس‌ها و کلاس‌ها را مدیریت می‌کند */
+  admin?: boolean;
 }
 
 interface FormMessage {
@@ -44,11 +46,13 @@ function parseTerm(raw: string): Term | null {
   return null;
 }
 
-export function GradesManager({ teacher }: GradesManagerProps) {
+export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
   const { data, upsertGrade, upsertGrades, deleteGrade } = useData();
-  const subjects = data.subjects.filter((subject) =>
-    teacher.subjectIds.includes(subject.id),
-  );
+  const subjects = admin
+    ? data.subjects
+    : data.subjects.filter((subject) => teacher?.subjectIds.includes(subject.id));
+  const actorName = admin ? 'مدیر سایت' : teacher?.name ?? '';
+  const actorId = admin ? 'admin' : teacher?.id ?? '';
 
   const firstClassId = data.classes[0]?.id ?? '';
   const [classId, setClassId] = useState(firstClassId);
@@ -108,7 +112,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
       subjectId,
       term,
       score: parsed,
-      teacherId: teacher.id,
+      teacherId: actorId,
       note: note.trim(),
     });
     setMessage({
@@ -228,7 +232,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
         subjectId: subject.id,
         term: parsedTerm,
         score: parsedScore,
-        teacherId: teacher.id,
+        teacherId: actorId,
         note: noteCells.join(separator).trim(),
       });
     });
@@ -253,7 +257,11 @@ export function GradesManager({ teacher }: GradesManagerProps) {
   }
 
   const myGrades = data.grades
-    .filter((grade) => teacher.subjectIds.includes(grade.subjectId))
+    .filter(
+      (grade) =>
+        admin ||
+        (teacher ? teacher.subjectIds.includes(grade.subjectId) : false),
+    )
     .filter((grade) => {
       if (filterSubject !== 'all' && grade.subjectId !== filterSubject) return false;
       if (filterClass === 'all') return true;
@@ -270,7 +278,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
         <div>
           <span className="eyebrow">
             <span className="eyebrow-dot" />
-            دفتر نمرات دبیر
+            {admin ? 'دفتر نمرات مدرسه' : 'دفتر نمرات دبیر'}
           </span>
           <h2>ثبت و مدیریت نمره‌ها</h2>
           <p>
@@ -279,7 +287,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
           </p>
         </div>
         <div className="page-head-chips">
-          <span className="soft-chip">{teacher.name}</span>
+          <span className="soft-chip">{actorName}</span>
           <span className="soft-chip">
             {subjects.map((subject) => subject.name).join(' · ')}
           </span>
@@ -395,7 +403,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
               {existing ? 'به‌روزرسانی نمره' : 'ثبت نمره'}
             </button>
             <span className="form-footnote">
-              ثبت‌کننده: {teacher.name}
+              ثبت‌کننده: {actorName}
             </span>
           </div>
         </Panel>
@@ -452,7 +460,7 @@ export function GradesManager({ teacher }: GradesManagerProps) {
             </div>
             <div>
               <code>subjectId</code>
-              <span>کد یا نام درس شما؛ مثلاً math</span>
+              <span>{admin ? 'کد یا نام درس مدرسه' : 'کد یا نام درس شما'}؛ مثلاً math</span>
             </div>
             <div>
               <code>term</code>
@@ -487,8 +495,12 @@ export function GradesManager({ teacher }: GradesManagerProps) {
       </div>
 
       <Panel
-        title="دفتر نمرات من"
-        subtitle="نمره‌های درس‌هایی که تدریس می‌کنید"
+        title={admin ? 'دفتر همهٔ نمره‌ها' : 'دفتر نمرات من'}
+        subtitle={
+          admin
+            ? 'همهٔ نمره‌های ثبت‌شدهٔ مدرسه؛ نمره‌ها را ویرایش یا حذف کنید'
+            : 'نمره‌های درس‌هایی که تدریس می‌کنید'
+        }
         action={
           <span className="panel-icon panel-icon--teal">
             <ClipboardList size={19} />

@@ -6149,6 +6149,48 @@ div[id] {
   }
 }
 
+/* ------------------------------- Teacher manager ------------------------------- */
+
+.subject-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subject-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.subject-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--teal);
+}
+
+.subject-check.is-checked {
+  border-color: var(--teal-2);
+  background: rgba(216, 231, 222, 0.55);
+}
+
+.teacher-table {
+  min-width: 540px;
+}
+
+.teacher-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

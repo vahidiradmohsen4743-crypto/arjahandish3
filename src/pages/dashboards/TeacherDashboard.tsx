@@ -31,9 +31,15 @@ export function TeacherDashboard() {
 
   return (
     <DashboardLayout tabs={tabs} active={tab} onTab={setTab}>
-      {tab === 'grades' && <GradesManager teacher={teacher} />}
+      {tab === 'grades' &&
+        (teacher ? <GradesManager teacher={teacher} /> : <NoTeacherPanel />)}
       {tab === 'attendance' && <AttendanceManager />}
-      {tab === 'students' && <TeacherStudents teacher={teacher} />}
+      {tab === 'students' &&
+        (teacher ? (
+          <TeacherStudents teacher={teacher} />
+        ) : (
+          <NoTeacherPanel />
+        ))}
       {tab === 'news' && (
         <div className="page-stack">
           <div className="page-head">
@@ -60,5 +66,20 @@ export function TeacherDashboard() {
         </div>
       )}
     </DashboardLayout>
+  );
+}
+
+function NoTeacherPanel() {
+  return (
+    <Panel
+      title="دبیری تعریف نشده است"
+      subtitle="مدیر سایت می‌تواند از بخش دبیران دبیر تازه اضافه کند"
+    >
+      <div className="empty-state">
+        <UsersRound size={30} />
+        <strong>هنوز دبیری در فهرست مدرسه نیست</strong>
+        <p>پس از افزودن دبیر، نام او در این بخش نمایش داده می‌شود</p>
+      </div>
+    </Panel>
   );
 }
