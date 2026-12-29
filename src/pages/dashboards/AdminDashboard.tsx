@@ -940,10 +940,11 @@ function MediaManager() {
       setFile(null);
       return;
     }
+    const ext = (selected.name.split('.').pop() ?? '').toLowerCase();
     const validType =
       kind === 'image'
-        ? selected.type.startsWith('image/')
-        : selected.type.startsWith('video/');
+        ? ['jpg', 'jpeg', 'png', 'webp'].includes(ext)
+        : ['mp4', 'webm'].includes(ext);
     if (!validType) {
       setFile(null);
       event.target.value = '';
@@ -956,7 +957,7 @@ function MediaManager() {
       });
       return;
     }
-    const maxSize = kind === 'image' ? 8 * 1024 * 1024 : 80 * 1024 * 1024;
+    const maxSize = kind === 'image' ? 8 * 1024 * 1024 : 30 * 1024 * 1024;
     if (selected.size > maxSize) {
       setFile(null);
       event.target.value = '';
@@ -965,7 +966,7 @@ function MediaManager() {
         text:
           kind === 'image'
             ? 'حجم عکس بیشتر از ۸ مگابایت است یک عکس سبک‌تر انتخاب کنید'
-            : 'حجم کلیپ بیشتر از ۸۰ مگابایت است یک کلیپ کوتاه‌تر انتخاب کنید',
+            : 'حجم کلیپ بیشتر از ۳۰ مگابایت است یک کلیپ کوتاه‌تر انتخاب کنید',
       });
       return;
     }
@@ -995,7 +996,7 @@ function MediaManager() {
     } catch {
       setMessage({
         tone: 'warning',
-        text: 'ذخیرهٔ فایل در این مرورگر ممکن نشد فایل کوچک‌تری انتخاب کنید',
+        text: 'ذخیرهٔ فایل در فضای ابری ممکن نشد دوباره تلاش کنید',
       });
     } finally {
       setBusy(false);
@@ -1090,13 +1091,17 @@ function MediaManager() {
                 <input
                   ref={fileRef}
                   type="file"
-                  accept={kind === 'image' ? 'image/*' : 'video/*'}
+                  accept={
+                    kind === 'image'
+                      ? 'image/jpeg,image/png,image/webp'
+                      : 'video/mp4,video/webm'
+                  }
                   onChange={handleFile}
                 />
                 <small className="muted">
                   {kind === 'image'
                     ? 'JPG، PNG یا WebP تا ۸ مگابایت'
-                    : 'MP4 یا WebM تا ۸۰ مگابایت؛ کلیپ کوتاه انتخاب کنید'}
+                    : 'MP4 یا WebM تا ۳۰ مگابایت؛ کلیپ کوتاه انتخاب کنید'}
                 </small>
                 {file && (
                   <small className="muted">
@@ -1181,8 +1186,8 @@ function MediaManager() {
           )}
           <div className="panel-footnote">
             <CheckCircle2 size={15} />
-            عکس‌ها و کلیپ‌ها در همین مرورگر ذخیره می‌شوند و در صفحه اصلی همین
-            دستگاه دیده می‌شوند
+            عکس‌ها و کلیپ‌ها در فضای ابری ذخیره می‌شوند و برای همهٔ بازدیدکننده‌ها
+            در صفحه اصلی نمایش داده می‌شوند
           </div>
         </Panel>
       </div>

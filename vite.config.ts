@@ -4,6 +4,12 @@ import { weglotPlugin } from '@weglot/translate-react/vite';
 
 export default defineConfig(({ mode }) => {
   const { WEGLOT_API_KEY } = loadEnv(mode, '.', '');
+  const apiProxy = {
+    '/api': {
+      target: 'https://arjahandish3.ir',
+      changeOrigin: true,
+    },
+  };
 
   return {
     plugins: [
@@ -15,10 +21,12 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 3000,
+      proxy: apiProxy,
     },
     preview: {
       host: '0.0.0.0',
       port: 4173,
+      proxy: apiProxy,
     },
   };
 });

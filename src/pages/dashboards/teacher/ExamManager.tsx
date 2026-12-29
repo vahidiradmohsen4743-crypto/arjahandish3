@@ -13,7 +13,7 @@ import type { ExamKind, Teacher, Term } from '../../../types';
 import { Badge, Notice, Panel } from '../../../components/dashboard/ui';
 
 const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'];
-const MAX_FILE_SIZE = 30 * 1024 * 1024;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 function fileExtension(name: string): string {
   const parts = name.split('.');
@@ -33,7 +33,7 @@ export function ExamManager({
     ? data.subjects
     : data.subjects.filter((subject) => teacher?.subjectIds.includes(subject.id));
   const uploaderId = admin ? 'admin' : teacher?.id ?? 'admin';
-  const uploaderName = admin ? 'مدیر سایت' : teacher?.name ?? 'دبیر';
+  const uploaderName = admin ? 'مدیر' : teacher?.name ?? 'دبیر';
 
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<ExamKind>('sample');
@@ -80,7 +80,7 @@ export function ExamManager({
       event.target.value = '';
       setMessage({
         tone: 'warning',
-        text: 'حجم فایل بیشتر از ۳۰ مگابایت است فایل سبک‌تری انتخاب کنید',
+        text: 'حجم فایل بیشتر از ۲۵ مگابایت است فایل سبک‌تری انتخاب کنید',
       });
       return;
     }
@@ -126,7 +126,7 @@ export function ExamManager({
     } catch {
       setMessage({
         tone: 'warning',
-        text: 'ذخیرهٔ فایل در این مرورگر ممکن نشد فایل سبک‌تری انتخاب کنید',
+        text: 'ذخیرهٔ فایل در فضای ابری ممکن نشد دوباره تلاش کنید',
       });
     } finally {
       setBusy(false);
@@ -154,7 +154,7 @@ export function ExamManager({
           <h2>نمونه سوالات و آزمون‌ها</h2>
           <p>
             نمونه سوال یا آزمون کلاسی را آپلود کنید تا دانش‌آموزان از صفحهٔ
-            «نمونه سوالات» دانلود کنند فایل‌های PDF، Word یا عکس تا ۳۰ مگابایت
+            «نمونه سوالات» دانلود کنند فایل‌های PDF، Word یا عکس تا ۲۵ مگابایت
             پذیرفته می‌شوند
           </p>
         </div>
@@ -255,7 +255,7 @@ export function ExamManager({
                   onChange={handleFile}
                 />
                 <small className="muted">
-                  PDF، DOC، DOCX، JPG، PNG یا WebP تا ۳۰ مگابایت
+                  PDF، DOC، DOCX، JPG، PNG یا WebP تا ۲۵ مگابایت
                 </small>
                 {file && (
                   <small className="muted">
@@ -287,7 +287,7 @@ export function ExamManager({
           title={admin ? 'همهٔ نمونه سوال‌ها و آزمون‌ها' : 'نمونه سوال‌های من'}
           subtitle={
             admin
-              ? 'مدیر سایت فایل‌های همهٔ دبیران را می‌بیند و می‌تواند حذف کند'
+              ? 'مدیر فایل‌های همهٔ دبیران را می‌بیند و می‌تواند حذف کند'
               : 'فایل‌هایی که شما منتشر کرده‌اید دانش‌آموزان در صفحهٔ «نمونه سوالات» می‌بینند'
           }
         >
@@ -367,8 +367,8 @@ export function ExamManager({
           )}
           <div className="panel-footnote">
             <CheckCircle2 size={15} />
-            فایل‌ها در همین مرورگر ذخیره می‌شوند و در صفحهٔ «نمونه سوالات» برای
-            دانلود قرار می‌گیرند
+            فایل‌ها در فضای ابری ذخیره می‌شوند و از این پس در صفحهٔ «نمونه سوالات»
+            برای همهٔ دانش‌آموزان قابل دانلود هستند
           </div>
         </Panel>
     </div>

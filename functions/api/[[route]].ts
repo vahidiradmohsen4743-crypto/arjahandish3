@@ -1,0 +1,538 @@
+// Cloudflare Pages Functions API for the Arja Andish 3 website.
+// Photos, clips and exam files are stored as GitHub release assets (public repo).
+// The lists (metadata) are stored as JSON on the `storage-data` branch of the repo.
+
+interface Env {
+  GITHUB_TOKEN: string;
+  GITHUB_REPO: string;
+  STORAGE_BRANCH: string;
+}
+
+interface Ctx {
+  request: Request;
+  env: Env;
+}
+
+interface GitHubRelease {
+  id: number;
+  upload_url: string;
+}
+
+interface MediaRecord {
+  id: string;
+  kind: 'image' | 'video';
+  caption: string;
+  date: string;
+  name: string;
+  size: number;
+  mime: string;
+  assetName: string;
+  assetId: number;
+}
+
+interface ExamRecord {
+  id: string;
+  title: string;
+  subjectId: string;
+  classId: string;
+  kind: 'sample' | 'exam';
+  term: 'term1' | 'term2';
+  note: string;
+  uploaderId: string;
+  uploaderName: string;
+  date: string;
+  fileName: string;
+  size: number;
+  mime: string;
+  assetName: string;
+  assetId: number;
+}
+
+const RELEASE_TAG = 'storage-v1';
+const RELEASE_NAME = 'Arja Andish storage files';
+const STORAGE_PREFIX = 'storage';
+
+const IMAGE_MIMES: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
+const VIDEO_MIMES: Record<string, string> = {
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+};
+const DOC_MIMES: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+const MAX_EXAM_BYTES = 25 * 1024 * 1024;
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function errorJson(code: string, status: number): Response {
+  return json({ ok: false, error: code }, status);
+}
+
+function cleanText(value: unknown, max: number): string {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+function fileExtension(name: string): string {
+  const parts = name.split('.');
+  return parts.length > 1 ? (parts.pop() as string).toLowerCase() : '';
+}
+
+function makeId(prefix: string): string {
+  const random = crypto.getRandomValues(new Uint8Array(4));
+  const token = Array.from(random, (byte) => byte.toString(36).padStart(2, '0')).join('');
+  return `${prefix}-${Date.now().toString(36)}-${token}`;
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function utf8ToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function base64ToUtf8(value: string): string {
+  const binary = atob(value.replace(/\s+/g, ''));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+async function gh(
+  env: Env,
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'arja-andish-3-site',
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (init.body) headers['Content-Type'] = 'application/json';
+  return fetch(`https://api.github.com/repos/${env.GITHUB_REPO}${path}`, {
+    ...init,
+    headers,
+  });
+}
+
+async function readIndex<T>(env: Env, type: 'media' | 'exams'): Promise<T[]> {
+  const res = await gh(
+    env,
+    `/contents/${STORAGE_PREFIX}/${type}/index.json?ref=${encodeURIComponent(env.STORAGE_BRANCH)}`,
+  );
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`index-read-${res.status}`);
+  const data = (await res.json()) as { content?: string };
+  if (!data.content) return [];
+  const parsed = JSON.parse(base64ToUtf8(data.content)) as unknown;
+  return Array.isArray(parsed) ? (parsed as T[]) : [];
+}
+
+async function writeIndex<T>(
+  env: Env,
+  type: 'media' | 'exams',
+  items: T[],
+  message: string,
+): Promise<void> {
+  const path = `${STORAGE_PREFIX}/${type}/index.json`;
+  const contentBase64 = utf8ToBase64(JSON.stringify(items, null, 2));
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const refRes = await gh(
+      env,
+      `/git/ref/heads/${encodeURIComponent(env.STORAGE_BRANCH)}`,
+    );
+    if (!refRes.ok) throw new Error('branch-read-failed');
+    const ref = (await refRes.json()) as { object: { sha: string } };
+    const commitSha = ref.object.sha;
+
+    const commitRes = await gh(env, `/git/commits/${commitSha}`);
+    if (!commitRes.ok) throw new Error('commit-read-failed');
+    const baseTree = ((await commitRes.json()) as { tree: { sha: string } })
+      .tree.sha;
+
+    const blobRes = await gh(env, '/git/blobs', {
+      method: 'POST',
+      body: JSON.stringify({ content: contentBase64, encoding: 'base64' }),
+    });
+    if (!blobRes.ok) throw new Error('blob-create-failed');
+    const blobSha = ((await blobRes.json()) as { sha: string }).sha;
+
+    const treeRes = await gh(env, '/git/trees', {
+      method: 'POST',
+      body: JSON.stringify({
+        base_tree: baseTree,
+        tree: [{ path, mode: '100644', type: 'blob', sha: blobSha }],
+      }),
+    });
+    if (!treeRes.ok) throw new Error('tree-create-failed');
+    const newTree = ((await treeRes.json()) as { sha: string }).sha;
+
+    const newCommitRes = await gh(env, '/git/commits', {
+      method: 'POST',
+      body: JSON.stringify({ message, tree: newTree, parents: [commitSha] }),
+    });
+    if (!newCommitRes.ok) throw new Error('commit-create-failed');
+    const newCommit = ((await newCommitRes.json()) as { sha: string }).sha;
+
+    const patchRes = await gh(
+      env,
+      `/git/refs/heads/${encodeURIComponent(env.STORAGE_BRANCH)}`,
+      { method: 'PATCH', body: JSON.stringify({ sha: newCommit, force: false }) },
+    );
+    if (patchRes.ok) return;
+    if (patchRes.status !== 422) throw new Error('branch-update-failed');
+  }
+  throw new Error('branch-conflict');
+}
+
+async function getRelease(env: Env): Promise<GitHubRelease> {
+  let res = await gh(env, `/releases/tags/${RELEASE_TAG}`);
+  if (res.status === 404) {
+    const created = await gh(env, '/releases', {
+      method: 'POST',
+      body: JSON.stringify({
+        tag_name: RELEASE_TAG,
+        name: RELEASE_NAME,
+        body: 'Photos, clips and exam files uploaded from the school website',
+        draft: false,
+        prerelease: false,
+      }),
+    });
+    if (created.ok) return (await created.json()) as GitHubRelease;
+    if (created.status !== 422) throw new Error('release-create-failed');
+    res = await gh(env, `/releases/tags/${RELEASE_TAG}`);
+  }
+  if (!res.ok) throw new Error('release-read-failed');
+  return (await res.json()) as GitHubRelease;
+}
+
+async function uploadAsset(
+  env: Env,
+  release: GitHubRelease,
+  assetName: string,
+  mime: string,
+  bytes: Uint8Array,
+): Promise<{ id: number }> {
+  const base = release.upload_url.replace(/\{.*\}$/, '');
+  const res = await fetch(`${base}?name=${encodeURIComponent(assetName)}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': mime,
+      'User-Agent': 'arja-andish-3-site',
+    },
+    body: bytes,
+  });
+  if (!res.ok) throw new Error(`asset-upload-${res.status}`);
+  return (await res.json()) as { id: number };
+}
+
+async function deleteAsset(env: Env, assetId: number): Promise<void> {
+  if (!assetId) return;
+  try {
+    await gh(env, `/releases/assets/${assetId}`, { method: 'DELETE' });
+  } catch {
+    // Leaving an unreferenced asset is harmless.
+  }
+}
+
+function publicMedia(record: MediaRecord) {
+  return {
+    id: record.id,
+    kind: record.kind,
+    caption: record.caption,
+    date: record.date,
+    src: `/api/files/${record.assetName}?v=${record.assetId}`,
+    name: record.name,
+    size: record.size,
+    mime: record.mime,
+  };
+}
+
+function publicExam(record: ExamRecord) {
+  return {
+    id: record.id,
+    title: record.title,
+    subjectId: record.subjectId,
+    classId: record.classId,
+    kind: record.kind,
+    term: record.term,
+    note: record.note,
+    uploaderId: record.uploaderId,
+    uploaderName: record.uploaderName,
+    date: record.date,
+    src: `/api/files/${record.assetName}?v=${record.assetId}&download=1&name=${encodeURIComponent(record.fileName)}`,
+    fileName: record.fileName,
+    size: record.size,
+    mime: record.mime,
+  };
+}
+
+async function handleLibrary(env: Env): Promise<Response> {
+  const [media, exams] = await Promise.all([
+    readIndex<MediaRecord>(env, 'media'),
+    readIndex<ExamRecord>(env, 'exams'),
+  ]);
+  return json({ media: media.map(publicMedia), exams: exams.map(publicExam) });
+}
+
+async function handleUploadMedia(request: Request, env: Env): Promise<Response> {
+  const form = await request.formData();
+  const file = form.get('file');
+  if (!(file instanceof File)) return errorJson('no-file', 400);
+
+  const kind = cleanText(form.get('kind'), 10);
+  if (kind !== 'image' && kind !== 'video') return errorJson('bad-kind', 400);
+
+  const ext = fileExtension(file.name);
+  const mime = kind === 'image' ? IMAGE_MIMES[ext] : VIDEO_MIMES[ext];
+  if (!mime) {
+    return errorJson(kind === 'image' ? 'bad-image-type' : 'bad-video-type', 400);
+  }
+  const limit = kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  if (file.size > limit) return errorJson('too-large', 413);
+  if (file.size === 0) return errorJson('empty-file', 400);
+
+  const id = makeId('m');
+  const assetName = `media-${id}.${ext}`;
+  const release = await getRelease(env);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const asset = await uploadAsset(env, release, assetName, mime, bytes);
+
+  const record: MediaRecord = {
+    id,
+    kind,
+    caption: cleanText(form.get('caption'), 140),
+    date: today(),
+    name: cleanText(file.name, 120) || assetName,
+    size: file.size,
+    mime,
+    assetName,
+    assetId: asset.id,
+  };
+
+  try {
+    const index = await readIndex<MediaRecord>(env, 'media');
+    index.unshift(record);
+    await writeIndex(env, 'media', index, `Add media ${id}`);
+  } catch (error) {
+    await deleteAsset(env, asset.id);
+    throw error;
+  }
+  return json(publicMedia(record), 201);
+}
+
+async function handleUploadExam(request: Request, env: Env): Promise<Response> {
+  const form = await request.formData();
+  const file = form.get('file');
+  if (!(file instanceof File)) return errorJson('no-file', 400);
+
+  const title = cleanText(form.get('title'), 90);
+  if (title.length < 3) return errorJson('bad-title', 400);
+
+  const subjectId = cleanText(form.get('subjectId'), 40);
+  if (!subjectId) return errorJson('bad-subject', 400);
+
+  const classId = cleanText(form.get('classId'), 40) || 'all';
+  const kind = cleanText(form.get('kind'), 10) === 'exam' ? 'exam' : 'sample';
+  const term = cleanText(form.get('term'), 10) === 'term2' ? 'term2' : 'term1';
+  const note = cleanText(form.get('note'), 160);
+  const uploaderId = cleanText(form.get('uploaderId'), 40) || 'admin';
+  const uploaderName = cleanText(form.get('uploaderName'), 80) || 'دبیر';
+
+  const ext = fileExtension(file.name);
+  const mime = DOC_MIMES[ext] ?? IMAGE_MIMES[ext];
+  if (!mime) return errorJson('bad-file-type', 400);
+  if (file.size > MAX_EXAM_BYTES) return errorJson('too-large', 413);
+  if (file.size === 0) return errorJson('empty-file', 400);
+
+  const id = makeId('e');
+  const assetName = `exams-${id}.${ext}`;
+  const release = await getRelease(env);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const asset = await uploadAsset(env, release, assetName, mime, bytes);
+
+  const record: ExamRecord = {
+    id,
+    title,
+    subjectId,
+    classId,
+    kind,
+    term,
+    note,
+    uploaderId,
+    uploaderName,
+    date: today(),
+    fileName: cleanText(file.name, 120) || assetName,
+    size: file.size,
+    mime,
+    assetName,
+    assetId: asset.id,
+  };
+
+  try {
+    const index = await readIndex<ExamRecord>(env, 'exams');
+    index.unshift(record);
+    await writeIndex(env, 'exams', index, `Add exam ${id}`);
+  } catch (error) {
+    await deleteAsset(env, asset.id);
+    throw error;
+  }
+  return json(publicExam(record), 201);
+}
+
+async function handleDelete(
+  env: Env,
+  type: 'media' | 'exams',
+  id: string,
+): Promise<Response> {
+  const index = await readIndex<MediaRecord | ExamRecord>(env, type);
+  const record = index.find((item) => item.id === id);
+  if (!record) return errorJson('not-found', 404);
+  const next = index.filter((item) => item.id !== id);
+  await writeIndex(env, type, next, `Delete ${type} ${id}`);
+  await deleteAsset(env, record.assetId);
+  return json({ ok: true });
+}
+
+async function handleFile(
+  env: Env,
+  request: Request,
+  assetName: string,
+): Promise<Response> {
+  if (!/^(media|exams)-[a-z0-9-]+\.[a-z0-9]+$/i.test(assetName)) {
+    return errorJson('not-found', 404);
+  }
+  const ext = assetName.split('.').pop()?.toLowerCase() ?? '';
+  const mime =
+    IMAGE_MIMES[ext] ?? VIDEO_MIMES[ext] ?? DOC_MIMES[ext] ?? 'application/octet-stream';
+
+  const url = new URL(request.url);
+  const wantsDownload = url.searchParams.get('download') === '1';
+  const wantedName = cleanText(url.searchParams.get('name'), 120);
+
+  const headers: Record<string, string> = {
+    'User-Agent': 'arja-andish-3-site',
+  };
+  const range = request.headers.get('range');
+  if (range) headers.Range = range;
+
+  const upstream = await fetch(
+    `https://github.com/${env.GITHUB_REPO}/releases/download/${RELEASE_TAG}/${assetName}`,
+    { headers, redirect: 'follow' },
+  );
+  if (!upstream.ok && upstream.status !== 206) {
+    return errorJson('not-found', upstream.status === 404 ? 404 : 502);
+  }
+
+  const out = new Headers();
+  out.set('Content-Type', mime);
+  out.set('Cache-Control', 'public, max-age=31536000, immutable');
+  const length = upstream.headers.get('content-length');
+  if (length) out.set('Content-Length', length);
+  const contentRange = upstream.headers.get('content-range');
+  if (contentRange) out.set('Content-Range', contentRange);
+  out.set('Accept-Ranges', upstream.headers.get('accept-ranges') ?? 'bytes');
+
+  if (wantsDownload && wantedName) {
+    const asciiName = wantedName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '');
+    out.set(
+      'Content-Disposition',
+      `attachment; filename="${asciiName || assetName}"; filename*=UTF-8''${encodeURIComponent(wantedName)}`,
+    );
+  } else {
+    out.set('Content-Disposition', 'inline');
+  }
+
+  return new Response(upstream.body, { status: upstream.status, headers: out });
+}
+
+function isAllowedWrite(request: Request): boolean {
+  if (request.headers.get('x-arja-client') !== 'arja-andish-3') return false;
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    const source = new URL(origin);
+    const host = new URL(request.url).hostname;
+    return (
+      source.hostname === host ||
+      source.hostname === 'localhost' ||
+      source.hostname === '127.0.0.1' ||
+      source.hostname.endsWith('.pages.dev') ||
+      source.hostname.endsWith('.freebuff.site')
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function onRequest(context: Ctx): Promise<Response> {
+  const { request, env } = context;
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPO || !env.STORAGE_BRANCH) {
+    return errorJson('not-configured', 500);
+  }
+
+  const url = new URL(request.url);
+  const parts = url.pathname
+    .replace(/^\/api\/?/, '')
+    .split('/')
+    .filter(Boolean)
+    .map((part) => decodeURIComponent(part));
+  const method = request.method.toUpperCase();
+
+  try {
+    if (method === 'GET' && parts.length === 1 && parts[0] === 'library') {
+      return await handleLibrary(env);
+    }
+    if (method === 'GET' && parts.length === 2 && parts[0] === 'files') {
+      return await handleFile(env, request, parts[1]);
+    }
+    if (method !== 'GET' && !isAllowedWrite(request)) {
+      return errorJson('forbidden', 403);
+    }
+    if (method === 'POST' && parts.length === 1 && parts[0] === 'media') {
+      return await handleUploadMedia(request, env);
+    }
+    if (method === 'POST' && parts.length === 1 && parts[0] === 'exams') {
+      return await handleUploadExam(request, env);
+    }
+    if (method === 'DELETE' && parts.length === 2 && parts[0] === 'media') {
+      return await handleDelete(env, 'media', parts[1]);
+    }
+    if (method === 'DELETE' && parts.length === 2 && parts[0] === 'exams') {
+      return await handleDelete(env, 'exams', parts[1]);
+    }
+    return errorJson('not-found', 404);
+  } catch {
+    return errorJson('server-error', 500);
+  }
+}

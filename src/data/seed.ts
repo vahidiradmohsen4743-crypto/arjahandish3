@@ -57,7 +57,7 @@ export const DEMO_USERS: User[] = [
     password: '12345678',
     role: 'admin',
     name: 'مدیر سامانه',
-    title: 'مدیر سایت',
+    title: 'مدیر',
   },
 ];
 
@@ -65,7 +65,7 @@ export const ROLE_LABELS = {
   student: 'دانش‌آموز',
   teacher: 'دبیر',
   parent: 'ولی',
-  admin: 'مدیر سایت',
+  admin: 'مدیر',
 } as const;
 
 export const ROLE_HOME = {

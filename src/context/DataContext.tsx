@@ -22,17 +22,12 @@ import type {
   Term,
 } from '../types';
 import {
-  loadStoredMedia,
-  removeStoredMedia,
-  storeMedia,
-  type StoredMedia,
-} from '../lib/mediaStore';
-import {
-  loadStoredExams,
-  removeStoredExam,
-  storeExam,
-  type StoredExam,
-} from '../lib/examStore';
+  deleteExamItem,
+  deleteMediaItem,
+  fetchLibrary,
+  uploadExam,
+  uploadMedia,
+} from '../lib/library';
 
 const DATA_KEY = 'arja-andish-data-v1';
 const DATA_VERSION = 1;
@@ -114,69 +109,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const created: string[] = [];
-    loadStoredMedia()
-      .then((stored) => {
+    fetchLibrary()
+      .then((library) => {
         if (!active) return;
-        const items: MediaItem[] = stored.map((item) => {
-          const src = URL.createObjectURL(item.blob);
-          created.push(src);
-          return {
-            id: item.id,
-            kind: item.kind,
-            caption: item.caption,
-            date: item.date,
-            src,
-            name: item.name,
-            size: item.size,
-            mime: item.mime,
-          };
-        });
-        setMedia(items);
+        setMedia(library.media);
+        setExams(library.exams);
       })
       .catch(() => {
-        // Storage unavailable: the gallery stays empty.
+        // The online library is unavailable: keep both lists empty.
       });
     return () => {
       active = false;
-      created.forEach((src) => URL.revokeObjectURL(src));
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const created: string[] = [];
-    loadStoredExams()
-      .then((stored) => {
-        if (!active) return;
-        const items: ExamSample[] = stored.map((item) => {
-          const src = URL.createObjectURL(item.blob);
-          created.push(src);
-          return {
-            id: item.id,
-            title: item.title,
-            subjectId: item.subjectId,
-            classId: item.classId,
-            kind: item.kind,
-            term: item.term,
-            note: item.note,
-            uploaderId: item.uploaderId,
-            uploaderName: item.uploaderName,
-            date: item.date,
-            src,
-            fileName: item.fileName,
-            size: item.size,
-            mime: item.mime,
-          };
-        });
-        setExams(items);
-      })
-      .catch(() => {
-        // Storage unavailable: the exam bank stays empty.
-      });
-    return () => {
-      active = false;
-      created.forEach((src) => URL.revokeObjectURL(src));
     };
   }, []);
 
@@ -331,42 +274,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       kind: MediaKind;
       caption: string;
     }): Promise<MediaItem> => {
-      const id = `m-${Date.now()}`;
-      const mime = file.type || (kind === 'image' ? 'image/png' : 'video/mp4');
-      const stored: StoredMedia = {
-        id,
-        kind,
-        caption,
-        date: new Date().toISOString().slice(0, 10),
-        name: file.name,
-        size: file.size,
-        mime,
-        blob: file,
-      };
-      await storeMedia(stored);
-      const item: MediaItem = {
-        id,
-        kind,
-        caption,
-        date: stored.date,
-        src: URL.createObjectURL(file),
-        name: stored.name,
-        size: stored.size,
-        mime,
-      };
-      setMedia((prev) => [item, ...prev]);
+      const item = await uploadMedia({ file, kind, caption: caption.trim() });
+      setMedia((prev) => [item, ...prev.filter((existing) => existing.id !== item.id)]);
       return item;
     },
     [],
   );
 
   const deleteMedia = useCallback(async (id: string) => {
-    await removeStoredMedia(id);
-    setMedia((prev) => {
-      const target = prev.find((item) => item.id === id);
-      if (target) URL.revokeObjectURL(target.src);
-      return prev.filter((item) => item.id !== id);
-    });
+    await deleteMediaItem(id);
+    setMedia((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
   const addExam = useCallback(
@@ -391,10 +308,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       uploaderId: string;
       uploaderName: string;
     }): Promise<ExamSample> => {
-      const id = `e-${Date.now()}`;
-      const mime = file.type || 'application/octet-stream';
-      const stored: StoredExam = {
-        id,
+      const item = await uploadExam({
+        file,
         title,
         subjectId,
         classId,
@@ -403,42 +318,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
         note,
         uploaderId,
         uploaderName,
-        date: new Date().toISOString().slice(0, 10),
-        fileName: file.name,
-        size: file.size,
-        mime,
-        blob: file,
-      };
-      await storeExam(stored);
-      const item: ExamSample = {
-        id,
-        title,
-        subjectId,
-        classId,
-        kind,
-        term,
-        note,
-        uploaderId,
-        uploaderName,
-        date: stored.date,
-        src: URL.createObjectURL(file),
-        fileName: stored.fileName,
-        size: stored.size,
-        mime,
-      };
-      setExams((prev) => [item, ...prev]);
+      });
+      setExams((prev) => [item, ...prev.filter((existing) => existing.id !== item.id)]);
       return item;
     },
     [],
   );
 
   const deleteExam = useCallback(async (id: string) => {
-    await removeStoredExam(id);
-    setExams((prev) => {
-      const target = prev.find((item) => item.id === id);
-      if (target) URL.revokeObjectURL(target.src);
-      return prev.filter((item) => item.id !== id);
-    });
+    await deleteExamItem(id);
+    setExams((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
   const addAnnouncement = useCallback((input: Omit<Announcement, 'id'>): string => {

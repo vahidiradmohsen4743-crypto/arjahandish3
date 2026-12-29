@@ -51,7 +51,7 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
   const subjects = admin
     ? data.subjects
     : data.subjects.filter((subject) => teacher?.subjectIds.includes(subject.id));
-  const actorName = admin ? 'مدیر سایت' : teacher?.name ?? '';
+  const actorName = admin ? 'مدیر' : teacher?.name ?? '';
   const actorId = admin ? 'admin' : teacher?.id ?? '';
 
   const firstClassId = data.classes[0]?.id ?? '';

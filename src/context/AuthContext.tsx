@@ -155,8 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username: normalized,
         password,
         role: 'admin',
-        name: name?.trim() || 'مدیر سایت',
-        title: 'مدیر سایت',
+        name: name?.trim() || 'مدیر',
+        title: 'مدیر',
       };
       saveAdminAccounts([...readAdminAccounts(), account]);
       setUser(account);
