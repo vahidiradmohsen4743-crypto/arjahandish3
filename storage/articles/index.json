@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "id": "a-my8nz3lf-5f1d0u4t",
+    "title": "test",
+    "category": "آموزش",
+    "excerpt": "این یک متن آزمایشی برای بررسی آپلود مقاله است",
+    "content": "این یک متن آزمایشی برای بررسی آپلود مقاله است",
+    "authorId": "seed",
+    "authorName": "دبیر",
+    "date": "2026-12-29",
+    "imageName": "img0.png",
+    "size": 17010,
+    "mime": "image/png",
+    "assetName": "blog-a-my8nz3lf-5f1d0u4t.png",
+    "assetId": 964884864
+  }
+]
