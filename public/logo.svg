@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="نشان دبیرستان دخترانه ارجح اندیش ۳">
+  <defs>
+    <clipPath id="clip">
+      <circle cx="100" cy="100" r="98"/>
+    </clipPath>
+    <path id="topArc" d="M 34.8 66.4 A 74 74 0 0 1 165.2 66.4" fill="none"/>
+    <path id="bottomArc" d="M 33.5 137.4 A 75 75 0 0 0 166.5 137.4" fill="none"/>
+  </defs>
+  <g clip-path="url(#clip)">
+    <circle cx="100" cy="100" r="98" fill="#2b2e8c"/>
+    <circle cx="100" cy="100" r="95" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+    <path d="M 10 100 A 90 90 0 0 0 190 100 L 158.5 100 A 58.5 58.5 0 0 1 41.5 100 Z" fill="#ffffff"/>
+    <path d="M 0 90 H 32 V 110 H 0 L 10 100 Z" fill="#ffffff"/>
+    <path d="M 200 90 H 168 V 110 H 200 L 190 100 Z" fill="#ffffff"/>
+    <text fill="#ffffff" font-size="15.5" font-weight="800" font-family="Vazirmatn, Tahoma, 'Segoe UI', 'Noto Sans Arabic', sans-serif" text-anchor="middle">
+      <textPath href="#topArc" startOffset="50%">مدرسه دخترانه ارجح اندیش</textPath>
+    </text>
+    <text fill="#2b2e8c" font-size="14.5" font-weight="800" font-family="Vazirmatn, Tahoma, 'Segoe UI', 'Noto Sans Arabic', sans-serif" text-anchor="middle">
+      <textPath href="#bottomArc" startOffset="50%">دبیرستان متوسطه دوم دخترانه</textPath>
+    </text>
+    <circle cx="100" cy="100" r="59.5" fill="#2b2e8c" stroke="#ffffff" stroke-width="2.4"/>
+    <g fill="#ffffff" stroke="#2b2e8c" stroke-width="1.6" stroke-linejoin="round">
+      <g transform="rotate(64 100 135)"><path d="M 100 136 C 93.6 129, 92.6 118.4, 100 103 C 107.4 118.4, 107.4 129, 100 136 Z"/></g>
+      <g transform="rotate(-64 100 135)"><path d="M 100 136 C 93.6 129, 92.6 118.4, 100 103 C 107.4 118.4, 107.4 129, 100 136 Z"/></g>
+      <g transform="rotate(48 100 135)"><path d="M 100 136 C 92.2 129, 91.2 115.5, 100 97 C 108.8 115.5, 108.8 129, 100 136 Z"/></g>
+      <g transform="rotate(-48 100 135)"><path d="M 100 136 C 92.2 129, 91.2 115.5, 100 97 C 108.8 115.5, 108.8 129, 100 136 Z"/></g>
+      <g transform="rotate(32 100 135)"><path d="M 100 136 C 91.1 129, 90.1 113.7, 100 92 C 109.9 113.7, 109.9 129, 100 136 Z"/></g>
+      <g transform="rotate(-32 100 135)"><path d="M 100 136 C 91.1 129, 90.1 113.7, 100 92 C 109.9 113.7, 109.9 129, 100 136 Z"/></g>
+      <g transform="rotate(16 100 135)"><path d="M 100 136 C 90.3 129, 89.3 112.6, 100 88.5 C 110.7 112.6, 110.7 129, 100 136 Z"/></g>
+      <g transform="rotate(-16 100 135)"><path d="M 100 136 C 90.3 129, 89.3 112.6, 100 88.5 C 110.7 112.6, 110.7 129, 100 136 Z"/></g>
+      <path d="M 100 136 C 90 129, 89 113, 100 87 C 111 113, 110 129, 100 136 Z"/>
+    </g>
+    <g fill="#ffffff">
+      <path d="M 99 131 C 88 127, 75 123, 62 123 L 61 127 C 74 128, 87 132, 99 137 Z"/>
+      <path d="M 99 135 C 88 131, 75 127, 62 127 L 61 131 C 74 132, 87 136, 99 141 Z"/>
+      <path d="M 99 139 C 88 135, 75 131, 62 131 L 61 135 C 74 136, 87 140, 99 145 Z"/>
+      <path d="M 101 131 C 112 127, 125 123, 138 123 L 139 127 C 126 128, 113 132, 101 137 Z"/>
+      <path d="M 101 135 C 112 131, 125 127, 138 127 L 139 131 C 126 132, 113 136, 101 141 Z"/>
+      <path d="M 101 139 C 112 135, 125 131, 138 131 L 139 135 C 126 136, 113 140, 101 145 Z"/>
+    </g>
+    <circle cx="100" cy="148" r="11" fill="#ffffff"/>
+    <circle cx="104.5" cy="144.8" r="9.6" fill="#2b2e8c"/>
+  </g>
+</svg>
