@@ -56,7 +56,7 @@ export const DEMO_USERS: User[] = [
     username: 'admin',
     password: '12345678',
     role: 'admin',
-    name: 'مدیر سامانه',
+    name: 'مدیر',
     title: 'مدیر',
   },
 ];
