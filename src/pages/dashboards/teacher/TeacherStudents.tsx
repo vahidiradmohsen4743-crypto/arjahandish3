@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import {
   CalendarCheck,
   Phone,
   TrendingUp,
+  Trash2,
+  Upload,
   UsersRound,
 } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
+import { makeAvatarPhoto } from '../../../lib/photo';
 import {
   faPercent,
   faScore,
@@ -20,7 +23,7 @@ import { Badge, Panel, StatCard } from '../../../components/dashboard/ui';
 import type { Teacher } from '../../../types';
 
 export function TeacherStudents({ teacher }: { teacher: Teacher }) {
-  const { data } = useData();
+  const { data, setStudentPhoto } = useData();
   const [classFilter, setClassFilter] = useState('all');
 
   const students = data.students.filter(
@@ -144,18 +147,11 @@ export function TeacherStudents({ teacher }: { teacher: Teacher }) {
                 return (
                   <tr key={student.id}>
                     <td>
-                      <span className="person-cell">
-                        <span
-                          className={`avatar avatar--xs${student.photo ? ' avatar--photo' : ''}`}
-                        >
-                          {student.photo ? (
-                            <img src={student.photo} alt={student.name} />
-                          ) : (
-                            student.name.charAt(0)
-                          )}
-                        </span>
-                        <strong>{student.name}</strong>
-                      </span>
+                      <StudentPhotoCell
+                        name={student.name}
+                        photo={student.photo}
+                        onSave={(photo) => setStudentPhoto(student.id, photo)}
+                      />
                     </td>
                     <td>{schoolClass?.name}</td>
                     <td>
@@ -193,5 +189,76 @@ export function TeacherStudents({ teacher }: { teacher: Teacher }) {
         </div>
       </Panel>
     </div>
+  );
+}
+
+function StudentPhotoCell({
+  name,
+  photo,
+  onSave,
+}: {
+  name: string;
+  photo?: string;
+  onSave: (photo: string | null) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      const dataUrl = await makeAvatarPhoto(file);
+      onSave(dataUrl);
+    } catch {
+      window.alert(
+        'عکس انتخاب‌شده قابل استفاده نیست یک فایل JPG، PNG یا WebP تا ۸ مگابایت انتخاب کنید',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="person-cell person-cell--photo">
+      <span className={`avatar avatar--xs${photo ? ' avatar--photo' : ''}`}>
+        {photo ? <img src={photo} alt={name} /> : name.charAt(0)}
+      </span>
+      <span>
+        <strong>{name}</strong>
+        <span className="photo-buttons">
+          <button
+            type="button"
+            className="photo-btn"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload size={12} />
+            {busy ? 'صبر کنید...' : photo ? 'تغییر عکس' : 'آپلود عکس'}
+          </button>
+          {photo && (
+            <button
+              type="button"
+              className="photo-btn photo-btn--danger"
+              onClick={() => {
+                if (window.confirm(`عکس ${name} حذف شود؟`)) onSave(null);
+              }}
+            >
+              <Trash2 size={12} />
+              حذف عکس
+            </button>
+          )}
+        </span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="visually-hidden"
+          onChange={handleFile}
+        />
+      </span>
+    </span>
   );
 }
