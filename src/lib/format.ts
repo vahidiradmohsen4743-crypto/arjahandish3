@@ -62,6 +62,18 @@ export function faWeekday(value: string | Date): string {
   return weekdayFormatter.format(date);
 }
 
+const timeFormatter = new Intl.DateTimeFormat('fa-IR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+export function faTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '—';
+  return timeFormatter.format(date);
+}
+
 export function toIsoDate(date: Date = new Date()): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');

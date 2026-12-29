@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, LogOut } from 'lucide-react';
 import { Logo } from '../Logo';
 import { useAuth } from '../../context/AuthContext';
+import { useData } from '../../context/DataContext';
 import { ROLE_LABELS } from '../../data/seed';
 import { faDate, faWeekday } from '../../lib/format';
 
@@ -26,10 +27,17 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
+  const { data } = useData();
   if (!user) return null;
 
   const activeTab = tabs.find((tab) => tab.id === active) ?? tabs[0];
   const today = new Date();
+  const ownPhoto =
+    user.role === 'student'
+      ? data.students.find((student) => student.id === user.profileId)?.photo
+      : user.role === 'teacher'
+        ? data.teachers.find((teacher) => teacher.id === user.profileId)?.photo
+        : undefined;
 
   function handleLogout() {
     logout();
@@ -79,7 +87,13 @@ export function DashboardLayout({
             مشاهدهٔ وب‌سایت مدرسه
           </Link>
           <div className="dash-user">
-            <span className="avatar">{user.name.charAt(0)}</span>
+            <span className={`avatar${ownPhoto ? ' avatar--photo' : ''}`}>
+              {ownPhoto ? (
+                <img src={ownPhoto} alt={user.name} />
+              ) : (
+                user.name.charAt(0)
+              )}
+            </span>
             <div>
               <strong>{user.name}</strong>
               <small>{user.title}</small>
@@ -103,7 +117,15 @@ export function DashboardLayout({
               {faWeekday(today)}، {faDate(today)}
             </span>
             <span className="dash-topbar-user">
-              <span className="avatar avatar--sm">{user.name.charAt(0)}</span>
+              <span
+                className={`avatar avatar--sm${ownPhoto ? ' avatar--photo' : ''}`}
+              >
+                {ownPhoto ? (
+                  <img src={ownPhoto} alt={user.name} />
+                ) : (
+                  user.name.charAt(0)
+                )}
+              </span>
               <span>{user.name}</span>
             </span>
             <button

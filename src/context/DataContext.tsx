@@ -37,6 +37,8 @@ interface DataContextValue {
   deleteAttendance: (id: string) => void;
   addTeacher: (input: Omit<Teacher, 'id'>) => string;
   deleteTeacher: (id: string) => void;
+  setStudentPhoto: (studentId: string, photo: string | null) => void;
+  setTeacherPhoto: (teacherId: string, photo: string | null) => void;
   media: MediaItem[];
   addMedia: (input: { file: File; kind: MediaKind; caption: string }) => Promise<MediaItem>;
   deleteMedia: (id: string) => Promise<void>;
@@ -231,6 +233,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const setStudentPhoto = useCallback(
+    (studentId: string, photo: string | null) => {
+      setData((prev) => ({
+        ...prev,
+        students: prev.students.map((student) =>
+          student.id === studentId
+            ? { ...student, photo: photo ?? undefined }
+            : student,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const setTeacherPhoto = useCallback(
+    (teacherId: string, photo: string | null) => {
+      setData((prev) => ({
+        ...prev,
+        teachers: prev.teachers.map((teacher) =>
+          teacher.id === teacherId
+            ? { ...teacher, photo: photo ?? undefined }
+            : teacher,
+        ),
+      }));
+    },
+    [],
+  );
+
   const addMedia = useCallback(
     async ({
       file,
@@ -318,6 +348,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteAttendance,
       addTeacher,
       deleteTeacher,
+      setStudentPhoto,
+      setTeacherPhoto,
       media,
       addMedia,
       deleteMedia,
@@ -335,6 +367,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteAttendance,
       addTeacher,
       deleteTeacher,
+      setStudentPhoto,
+      setTeacherPhoto,
       media,
       addMedia,
       deleteMedia,

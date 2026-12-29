@@ -6412,6 +6412,88 @@ div[id] {
   }
 }
 
+/* --------------------------- Profile photos & login log --------------------------- */
+
+.avatar--photo {
+  padding: 0;
+  overflow: hidden;
+  background: var(--mint);
+}
+
+.avatar--photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.person-cell--photo {
+  align-items: flex-start;
+}
+
+.person-cell--photo > .avatar {
+  margin-top: 2px;
+}
+
+.photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.7;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.photo-btn:hover {
+  border-color: var(--teal-2);
+  background: rgba(216, 231, 222, 0.4);
+  color: var(--teal);
+}
+
+.photo-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.photo-btn--danger {
+  color: var(--coral);
+}
+
+.photo-btn--danger:hover {
+  border-color: var(--coral);
+  background: rgba(239, 106, 75, 0.1);
+  color: var(--coral);
+}
+
+.login-log-table {
+  min-width: 680px;
+}
+
+.ip-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -145,8 +145,14 @@ export function TeacherStudents({ teacher }: { teacher: Teacher }) {
                   <tr key={student.id}>
                     <td>
                       <span className="person-cell">
-                        <span className="avatar avatar--xs">
-                          {student.name.charAt(0)}
+                        <span
+                          className={`avatar avatar--xs${student.photo ? ' avatar--photo' : ''}`}
+                        >
+                          {student.photo ? (
+                            <img src={student.photo} alt={student.name} />
+                          ) : (
+                            student.name.charAt(0)
+                          )}
                         </span>
                         <strong>{student.name}</strong>
                       </span>

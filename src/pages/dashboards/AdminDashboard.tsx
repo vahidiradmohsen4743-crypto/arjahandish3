@@ -10,6 +10,7 @@ import {
   ImagePlus,
   Images,
   LayoutDashboard,
+  LogIn,
   Megaphone,
   Pin,
   PinOff,
@@ -35,8 +36,10 @@ import {
   faNumber,
   faPercent,
   faScore,
+  faTime,
   toIsoDate,
 } from '../../lib/format';
+import { makeAvatarPhoto } from '../../lib/photo';
 import {
   attendanceStats,
   classAverage,
@@ -65,6 +68,7 @@ const tabs: DashTab[] = [
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
   { id: 'announcements', label: 'مدیریت اطلاعیه‌ها', icon: Megaphone },
   { id: 'media', label: 'عکس و کلیپ', icon: Images },
+  { id: 'logins', label: 'گزارش ورودها', icon: LogIn },
   { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
 ];
 
@@ -100,6 +104,7 @@ export function AdminDashboard() {
       {tab === 'teachers' && <TeachersManager />}
       {tab === 'announcements' && <AnnouncementsManager />}
       {tab === 'media' && <MediaManager />}
+      {tab === 'logins' && <LoginLogPanel />}
       {tab === 'students' && <StudentsRoster />}
       {tab === 'accounts' && <AccountsSettings />}
     </DashboardLayout>
@@ -243,6 +248,16 @@ function AdminOverview({
           <span>
             <strong>عکس و کلیپ‌های سایت</strong>
             <small>افزودن عکس یا کلیپ و حذف آن‌ها از گالری صفحه اصلی</small>
+          </span>
+          <ArrowLeft size={17} />
+        </button>
+        <button type="button" className="quick-card" onClick={() => onNavigate('logins')}>
+          <span className="quick-icon quick-icon--gold">
+            <LogIn size={21} />
+          </span>
+          <span>
+            <strong>گزارش ورودها</strong>
+            <small>نام، IP، تاریخ و ساعت ورود کاربران</small>
           </span>
           <ArrowLeft size={17} />
         </button>
@@ -531,7 +546,7 @@ function AnnouncementsManager() {
 /* --------------------------------- Students -------------------------------- */
 
 function StudentsRoster() {
-  const { data } = useData();
+  const { data, setStudentPhoto } = useData();
   const [classFilter, setClassFilter] = useState('all');
   const students = data.students.filter(
     (student) => classFilter === 'all' || student.classId === classFilter,
@@ -610,15 +625,12 @@ function StudentsRoster() {
                 return (
                   <tr key={student.id}>
                     <td>
-                      <span className="person-cell">
-                        <span className="avatar avatar--xs">
-                          {student.name.charAt(0)}
-                        </span>
-                        <span>
-                          <strong>{student.name}</strong>
-                          <small>کد {student.id}</small>
-                        </span>
-                      </span>
+                      <PersonPhotoCell
+                        name={student.name}
+                        sub={`کد ${student.id}`}
+                        photo={student.photo}
+                        onSave={(photo) => setStudentPhoto(student.id, photo)}
+                      />
                     </td>
                     <td>{schoolClass?.name}</td>
                     <td>
@@ -650,7 +662,7 @@ function StudentsRoster() {
 /* --------------------------------- Teachers -------------------------------- */
 
 function TeachersManager() {
-  const { data, addTeacher, deleteTeacher } = useData();
+  const { data, addTeacher, deleteTeacher, setTeacherPhoto } = useData();
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [subjectIds, setSubjectIds] = useState<string[]>([]);
@@ -814,15 +826,12 @@ function TeachersManager() {
                   {data.teachers.map((teacher) => (
                     <tr key={teacher.id}>
                       <td>
-                        <span className="person-cell">
-                          <span className="avatar avatar--xs">
-                            {teacher.name.charAt(0)}
-                          </span>
-                          <span>
-                            <strong>{teacher.name}</strong>
-                            <small>{teacher.title}</small>
-                          </span>
-                        </span>
+                        <PersonPhotoCell
+                          name={teacher.name}
+                          sub={teacher.title}
+                          photo={teacher.photo}
+                          onSave={(photo) => setTeacherPhoto(teacher.id, photo)}
+                        />
                       </td>
                       <td>
                         <span className="teacher-subjects">
@@ -1164,6 +1173,177 @@ function MediaManager() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------- Login log --------------------------------- */
+
+function LoginLogPanel() {
+  const { loginLog } = useAuth();
+  const records = loginLog;
+
+  return (
+    <div className="page-stack">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <span className="eyebrow-dot" />
+            گزارش ورود به سامانه
+          </span>
+          <h2>ورودهای کاربران</h2>
+          <p>
+            هر بار که دانش‌آموز، دبیر، ولی یا مدیر وارد سامانه شود نام، نام
+            کاربری، نقش، IP، تاریخ و ساعت ورود اینجا ثبت می‌شود
+          </p>
+        </div>
+        <div className="page-head-chips">
+          <span className="soft-chip">
+            <LogIn size={15} />
+            {faNumber(records.length, 'integer')} ورود ثبت‌شده
+          </span>
+        </div>
+      </div>
+
+      <Panel
+        title="فهرست ورودها"
+        subtitle="جدیدترین ورودها در بالای فهرست"
+        action={
+          <span className="panel-icon panel-icon--teal">
+            <LogIn size={19} />
+          </span>
+        }
+      >
+        {records.length === 0 ? (
+          <div className="empty-state">
+            <LogIn size={30} />
+            <strong>هنوز ورودی ثبت نشده است</strong>
+            <p>بعد از ورود کاربران به سامانه، گزارش آن با IP و زمان اینجا نمایش داده می‌شود</p>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table login-log-table">
+              <thead>
+                <tr>
+                  <th>نام</th>
+                  <th>نقش</th>
+                  <th>نام کاربری</th>
+                  <th>IP</th>
+                  <th>تاریخ</th>
+                  <th>ساعت</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((record) => (
+                  <tr key={record.id}>
+                    <td>
+                      <strong>{record.name}</strong>
+                    </td>
+                    <td>
+                      <Badge tone={roleTone[record.role]}>
+                        {ROLE_LABELS[record.role]}
+                      </Badge>
+                    </td>
+                    <td>
+                      <code className="cred-chip" dir="ltr">
+                        {record.username}
+                      </code>
+                    </td>
+                    <td>
+                      <code className="ip-chip" dir="ltr">
+                        {record.ip}
+                      </code>
+                    </td>
+                    <td>{faDate(record.at)}</td>
+                    <td className="nowrap">{faTime(record.at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="panel-footnote">
+          <ShieldCheck size={15} />
+          IP از طریق Cloudflare خوانده می‌شود گزارش ورودها در همین مرورگر ذخیره
+          می‌شود
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* ----------------------------- Admin photo control ----------------------------- */
+
+function PersonPhotoCell({
+  name,
+  sub,
+  photo,
+  onSave,
+}: {
+  name: string;
+  sub?: string;
+  photo?: string;
+  onSave: (photo: string | null) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      const dataUrl = await makeAvatarPhoto(file);
+      onSave(dataUrl);
+    } catch {
+      window.alert(
+        'عکس انتخاب‌شده قابل استفاده نیست یک فایل JPG، PNG یا WebP تا ۸ مگابایت انتخاب کنید',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="person-cell person-cell--photo">
+      <span className={`avatar avatar--xs${photo ? ' avatar--photo' : ''}`}>
+        {photo ? <img src={photo} alt={name} /> : name.charAt(0)}
+      </span>
+      <span>
+        <strong>{name}</strong>
+        {sub && <small>{sub}</small>}
+        <span className="photo-buttons">
+          <button
+            type="button"
+            className="photo-btn"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload size={12} />
+            {busy ? 'صبر کنید...' : photo ? 'تغییر عکس' : 'آپلود عکس'}
+          </button>
+          {photo && (
+            <button
+              type="button"
+              className="photo-btn photo-btn--danger"
+              onClick={() => {
+                if (window.confirm(`عکس ${name} حذف شود؟`)) onSave(null);
+              }}
+            >
+              <Trash2 size={12} />
+              حذف عکس
+            </button>
+          )}
+        </span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="visually-hidden"
+          onChange={handleFile}
+        />
+      </span>
+    </span>
   );
 }
 

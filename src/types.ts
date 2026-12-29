@@ -14,6 +14,7 @@ export interface Teacher {
   name: string;
   title: string;
   subjectIds: string[];
+  photo?: string;
 }
 
 export interface SchoolClass {
@@ -28,6 +29,7 @@ export interface Student {
   name: string;
   classId: string;
   guardianId: string;
+  photo?: string;
 }
 
 export interface Subject {

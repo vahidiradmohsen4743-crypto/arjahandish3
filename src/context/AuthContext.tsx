@@ -7,6 +7,12 @@ import {
   type ReactNode,
 } from 'react';
 import { DEMO_USERS } from '../data/seed';
+import {
+  appendLoginLog,
+  fetchClientIp,
+  readLoginLog,
+  type LoginRecord,
+} from '../lib/loginLog';
 import type { Role, User } from '../types';
 
 const SESSION_KEY = 'arja-andish-session-v1';
@@ -16,6 +22,7 @@ interface AuthContextValue {
   login: (username: string, password: string, role: Role) => string | null;
   quickLogin: (role: Role) => User | null;
   logout: () => void;
+  loginLog: LoginRecord[];
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,6 +38,7 @@ function readSession(): User | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(readSession);
+  const [loginLog, setLoginLog] = useState<LoginRecord[]>(readLoginLog);
 
   const persist = useCallback((next: User | null) => {
     try {
@@ -39,6 +47,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // The session still works for this tab when storage is blocked.
     }
+  }, []);
+
+  const recordLogin = useCallback((account: User) => {
+    const at = new Date().toISOString();
+    void fetchClientIp().then((ip) => {
+      const entry: LoginRecord = {
+        id: `l-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: account.name,
+        username: account.username,
+        role: account.role,
+        ip,
+        at,
+      };
+      setLoginLog(appendLoginLog(entry));
+    });
   }, []);
 
   const login = useCallback(
@@ -55,9 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setUser(found);
       persist(found);
+      recordLogin(found);
       return null;
     },
-    [persist],
+    [persist, recordLogin],
   );
 
   const quickLogin = useCallback(
@@ -66,9 +90,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!found) return null;
       setUser(found);
       persist(found);
+      recordLogin(found);
       return found;
     },
-    [persist],
+    [persist, recordLogin],
   );
 
   const logout = useCallback(() => {
@@ -77,8 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const value = useMemo(
-    () => ({ user, login, quickLogin, logout }),
-    [user, login, quickLogin, logout],
+    () => ({ user, login, quickLogin, logout, loginLog }),
+    [user, login, quickLogin, logout, loginLog],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
