@@ -146,3 +146,48 @@ export async function deleteArticle(id: string): Promise<void> {
   });
   await readJson<{ ok: boolean }>(response);
 }
+
+export async function fetchSchoolData(): Promise<unknown> {
+  const response = await fetch('/api/data', { cache: 'no-store' });
+  if (response.status === 404) return null;
+  return readJson<unknown>(response);
+}
+
+export async function saveSchoolData(data: unknown): Promise<void> {
+  const response = await fetch('/api/data', {
+    method: 'POST',
+    headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  await readJson<{ ok: boolean }>(response);
+}
+
+export async function fetchAccounts(): Promise<unknown[]> {
+  const response = await fetch('/api/accounts', { cache: 'no-store' });
+  const payload = await readJson<unknown>(response);
+  return Array.isArray(payload) ? payload : [];
+}
+
+export async function saveAccounts(accounts: unknown[]): Promise<void> {
+  const response = await fetch('/api/accounts', {
+    method: 'POST',
+    headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify(accounts),
+  });
+  await readJson<{ ok: boolean }>(response);
+}
+
+export async function fetchLoginLog(): Promise<unknown[]> {
+  const response = await fetch('/api/loginlog', { cache: 'no-store' });
+  const payload = await readJson<unknown>(response);
+  return Array.isArray(payload) ? payload : [];
+}
+
+export async function appendCloudLoginLog(entry: unknown): Promise<void> {
+  const response = await fetch('/api/loginlog', {
+    method: 'POST',
+    headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+  await readJson<{ ok: boolean }>(response);
+}

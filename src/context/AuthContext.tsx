@@ -2,11 +2,18 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
 import { DEMO_USERS } from '../data/seed';
+import {
+  appendCloudLoginLog,
+  fetchAccounts,
+  fetchLoginLog as fetchCloudLoginLog,
+  saveAccounts,
+} from '../lib/library';
 import {
   appendLoginLog,
   fetchClientIp,
@@ -110,7 +117,52 @@ function readSession(): User | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(readSession);
-  const [loginLog, setLoginLog] = useState<LoginRecord[]>(readLoginLog);
+
+  useEffect(() => {
+    fetchAccounts()
+      .then((accounts) => {
+        const adminAccounts = accounts.filter(
+          (item): item is User =>
+            !!item &&
+            typeof item === 'object' &&
+            (item as User).role === 'admin' &&
+            typeof (item as User).username === 'string',
+        );
+        const teacherAccounts = accounts.filter(
+          (item): item is User =>
+            !!item &&
+            typeof item === 'object' &&
+            (item as User).role === 'teacher' &&
+            typeof (item as User).username === 'string',
+        );
+        saveAdminAccounts(adminAccounts);
+        saveTeacherAccounts(teacherAccounts);
+      })
+      .catch(() => {
+        // Keep local accounts when the cloud is unavailable.
+      });
+    fetchCloudLoginLog()
+      .then((entries) => {
+        const valid = entries.filter(
+          (item): item is LoginRecord =>
+            !!item &&
+            typeof item === 'object' &&
+            typeof (item as LoginRecord).id === 'string' &&
+            typeof (item as LoginRecord).at === 'string',
+        );
+        if (valid.length) {
+          try {
+            window.localStorage.setItem('arja-andish-logins-v1', JSON.stringify(valid.slice(0, 200)));
+          } catch {
+            // Ignore storage errors.
+          }
+          setLoginLog(valid.slice(0, 200));
+        }
+      })
+      .catch(() => {
+        // Keep local log when the cloud is unavailable.
+      });
+  }, []);  const [loginLog, setLoginLog] = useState<LoginRecord[]>(readLoginLog);
 
   const persist = useCallback((next: User | null) => {
     try {
@@ -133,6 +185,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         at,
       };
       setLoginLog(appendLoginLog(entry));
+      appendCloudLoginLog(entry).catch(() => {
+        // Keep the local log when the cloud is unavailable.
+      });
     });
   }, []);
 
@@ -193,6 +248,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: 'مدیر',
       };
       saveAdminAccounts([...readAdminAccounts(), account]);
+      saveAccounts([...readAdminAccounts(), ...readTeacherAccounts()]).catch(() => {
+        // Keep local accounts when the cloud is unavailable.
+      });
       setUser(account);
       persist(account);
       recordLogin(account);
@@ -230,6 +288,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profileId: `t-${Date.now()}`,
       };
       saveTeacherAccounts([...readTeacherAccounts(), account]);
+      saveAccounts([...readAdminAccounts(), ...readTeacherAccounts()]).catch(() => {
+        // Keep local accounts when the cloud is unavailable.
+      });
       setUser(account);
       persist(account);
       recordLogin(account);

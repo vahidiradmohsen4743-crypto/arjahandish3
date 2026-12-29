@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -25,6 +26,8 @@ import {
   deleteExamItem,
   deleteMediaItem,
   fetchLibrary,
+  fetchSchoolData,
+  saveSchoolData,
   uploadExam,
   uploadMedia,
 } from '../lib/library';
@@ -106,9 +109,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<SchoolData>(loadInitialData);
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [exams, setExams] = useState<ExamSample[]>([]);
+  const cloudReadyRef = useRef(false);
+  const cloudLoadingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
+    cloudLoadingRef.current = true;
+    fetchSchoolData()
+      .then((remote) => {
+        if (!active) return;
+        if (remote && typeof remote === 'object') {
+          setData(remote as SchoolData);
+        }
+      })
+      .catch(() => {
+        // Keep local data when the cloud is unavailable.
+      })
+      .finally(() => {
+        if (active) {
+          cloudLoadingRef.current = false;
+          cloudReadyRef.current = true;
+        }
+      });
     fetchLibrary()
       .then((library) => {
         if (!active) return;
@@ -122,6 +144,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!cloudReadyRef.current || cloudLoadingRef.current) return;
+    const timer = window.setTimeout(() => {
+      saveSchoolData(data).catch(() => {
+        // Ignore cloud save errors.
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [data]);
 
   useEffect(() => {
     try {

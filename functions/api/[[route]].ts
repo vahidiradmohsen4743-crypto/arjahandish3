@@ -283,6 +283,101 @@ async function deleteAsset(env: Env, assetId: number): Promise<void> {
   }
 }
 
+async function readJsonFile(env: Env, fileName: string): Promise<unknown> {
+  const res = await gh(
+    env,
+    `/contents/${STORAGE_PREFIX}/data/${encodeURIComponent(fileName)}?ref=${encodeURIComponent(env.STORAGE_BRANCH)}`,
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`data-read-${res.status}`);
+  const data = (await res.json()) as { content?: string };
+  if (!data.content) return null;
+  return JSON.parse(base64ToUtf8(data.content));
+}
+
+async function writeJsonFile(
+  env: Env,
+  fileName: string,
+  value: unknown,
+  message: string,
+): Promise<void> {
+  const path = `${STORAGE_PREFIX}/data/${fileName}`;
+  const contentBase64 = utf8ToBase64(JSON.stringify(value));
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    let sha: string | undefined;
+    const getRes = await gh(
+      env,
+      `/contents/${path}?ref=${encodeURIComponent(env.STORAGE_BRANCH)}`,
+    );
+    if (getRes.ok) {
+      sha = ((await getRes.json()) as { sha?: string }).sha;
+    } else if (getRes.status !== 404) {
+      throw new Error('data-read-failed');
+    }
+
+    const body: Record<string, unknown> = {
+      message,
+      content: contentBase64,
+      branch: env.STORAGE_BRANCH,
+    };
+    if (sha) body.sha = sha;
+
+    const putRes = await gh(env, `/contents/${path}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+    if (putRes.ok) return;
+    if (putRes.status !== 409 && putRes.status !== 422) {
+      throw new Error(`data-write-${putRes.status}`);
+    }
+  }
+  throw new Error('data-conflict');
+}
+
+async function handleGetData(env: Env): Promise<Response> {
+  const data = await readJsonFile(env, 'school.json');
+  return json(data ?? null);
+}
+
+async function handleSaveData(request: Request, env: Env): Promise<Response> {
+  const payload = await request.json().catch(() => null);
+  if (!payload || typeof payload !== 'object') return errorJson('bad-data', 400);
+  await writeJsonFile(env, 'school.json', payload, 'Update school data');
+  return json({ ok: true });
+}
+
+async function handleGetAccounts(env: Env): Promise<Response> {
+  const data = await readJsonFile(env, 'accounts.json');
+  return json(Array.isArray(data) ? data : []);
+}
+
+async function handleSaveAccounts(request: Request, env: Env): Promise<Response> {
+  const payload = await request.json().catch(() => null);
+  if (!Array.isArray(payload)) return errorJson('bad-accounts', 400);
+  await writeJsonFile(env, 'accounts.json', payload, 'Update accounts');
+  return json({ ok: true });
+}
+
+async function handleGetLoginLog(env: Env): Promise<Response> {
+  const data = await readJsonFile(env, 'loginlog.json');
+  return json(Array.isArray(data) ? data : []);
+}
+
+async function handleAppendLoginLog(request: Request, env: Env): Promise<Response> {
+  const payload = await request.json().catch(() => null);
+  const entry =
+    payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? payload
+      : null;
+  if (!entry) return errorJson('bad-entry', 400);
+  const current = await readJsonFile(env, 'loginlog.json');
+  const list = Array.isArray(current) ? current : [];
+  list.unshift(entry);
+  const trimmed = list.slice(0, 500);
+  await writeJsonFile(env, 'loginlog.json', trimmed, 'Append login log');
+  return json({ ok: true });
+}
+
 function publicMedia(record: MediaRecord) {
   return {
     id: record.id,
@@ -635,6 +730,24 @@ export async function onRequest(context: Ctx): Promise<Response> {
     }
     if (method === 'DELETE' && parts.length === 2 && parts[0] === 'exams') {
       return await handleDelete(env, 'exams', parts[1]);
+    }
+    if (method === 'GET' && parts.length === 1 && parts[0] === 'data') {
+      return await handleGetData(env);
+    }
+    if (method === 'POST' && parts.length === 1 && parts[0] === 'data') {
+      return await handleSaveData(request, env);
+    }
+    if (method === 'GET' && parts.length === 1 && parts[0] === 'accounts') {
+      return await handleGetAccounts(env);
+    }
+    if (method === 'POST' && parts.length === 1 && parts[0] === 'accounts') {
+      return await handleSaveAccounts(request, env);
+    }
+    if (method === 'GET' && parts.length === 1 && parts[0] === 'loginlog') {
+      return await handleGetLoginLog(env);
+    }
+    if (method === 'POST' && parts.length === 1 && parts[0] === 'loginlog') {
+      return await handleAppendLoginLog(request, env);
     }
     return errorJson('not-found', 404);
   } catch {
