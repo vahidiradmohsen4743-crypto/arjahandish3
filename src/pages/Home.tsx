@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   FlaskConical,
   GraduationCap,
-  HeartHandshake,
   HeartPulse,
   Mail,
   Music,
@@ -53,15 +52,6 @@ const portalCards: PortalCard[] = [
     accent: '#e0a83f',
     cta: 'ورود دبیر',
     icon: Presentation,
-  },
-  {
-    role: 'parent',
-    title: 'ورود ولی',
-    desc: 'کارنامه، حضور و غیاب و پیام‌های مدرسه را ببین و در جریان مسیر تحصیلی فرزندت باش',
-    tag: 'پیگیری فرزند',
-    accent: '#5fa596',
-    cta: 'ورود اولیا',
-    icon: HeartHandshake,
   },
 ];
 
@@ -211,7 +201,7 @@ export function Home() {
                 </h2>
               </div>
               <p>
-                دانش‌آموز، دبیر و ولی هر کدام وارد فضای مخصوص خود می‌شوند؛ با
+                دانش‌آموز و دبیر هر کدام وارد فضای مخصوص خود می‌شوند؛ با
                 اطلاعاتی دقیق، ساده و به‌روز یک حساب، تصویری کامل از مسیر
                 یادگیری
               </p>
@@ -264,10 +254,6 @@ export function Home() {
               </span>
             </Link>
 
-            <p className="portal-note">
-              این نسخه برای نمایش طراحی است؛ حساب‌های آزمایشی در صفحهٔ ورود قرار
-              دارند
-            </p>
           </div>
         </section>
 

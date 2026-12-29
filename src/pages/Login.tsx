@@ -6,7 +6,6 @@ import {
   Eye,
   EyeOff,
   GraduationCap,
-  HeartHandshake,
   LockKeyhole,
   Presentation,
   ShieldCheck,
@@ -16,7 +15,7 @@ import {
 import { HeroArt } from '../components/Art';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
-import { DEMO_USERS, ROLE_HOME, ROLE_LABELS } from '../data/seed';
+import { ROLE_HOME, ROLE_LABELS } from '../data/seed';
 import type { Role } from '../types';
 
 const roleOptions: {
@@ -26,18 +25,17 @@ const roleOptions: {
 }[] = [
   { role: 'student', icon: GraduationCap, hint: 'کارنامه، حضور و اطلاعیه‌ها' },
   { role: 'teacher', icon: Presentation, hint: 'ثبت نمره و حضور و غیاب' },
-  { role: 'parent', icon: HeartHandshake, hint: 'پیگیری کارنامه و حضور فرزند' },
   { role: 'admin', icon: ShieldCheck, hint: 'مدیریت اطلاعیه‌ها و اطلاعات' },
 ];
 
 function isRole(value: string | null): value is Role {
-  return value === 'student' || value === 'teacher' || value === 'parent' || value === 'admin';
+  return value === 'student' || value === 'teacher' || value === 'admin';
 }
 
 export function Login() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, login, quickLogin } = useAuth();
+  const { user, login } = useAuth();
 
   const roleParam = searchParams.get('role');
   const initialRole: Role = isRole(roleParam) ? roleParam : 'student';
@@ -46,8 +44,6 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-
-  const demo = DEMO_USERS.find((item) => item.role === role)!;
 
   function chooseRole(nextRole: Role) {
     setRole(nextRole);
@@ -68,11 +64,6 @@ export function Login() {
       return;
     }
     navigate(ROLE_HOME[role], { replace: true });
-  }
-
-  function handleQuickLogin() {
-    const loggedIn = quickLogin(role);
-    if (loggedIn) navigate(ROLE_HOME[loggedIn.role], { replace: true });
   }
 
   return (
@@ -147,7 +138,7 @@ export function Login() {
                   dir="ltr"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  placeholder={demo.username}
+                  placeholder="نام کاربری"
                   autoComplete="username"
                   spellCheck={false}
                 />
@@ -189,27 +180,6 @@ export function Login() {
             </button>
           </form>
 
-          <div className="demo-box">
-            <div className="demo-box-head">
-              <span className="demo-badge">حساب نمایشی</span>
-              <small>برای دیدن پنل، بدون تایپ کردن وارد شوید</small>
-            </div>
-            <div className="demo-account">
-              <span className="demo-avatar">{demo.name.charAt(0)}</span>
-              <span className="demo-identity">
-                <strong>{demo.name}</strong>
-                <small>{demo.title}</small>
-                <span className="demo-creds" dir="ltr">
-                  <code>{demo.username}</code>
-                  <code>{demo.password}</code>
-                </span>
-              </span>
-              <button type="button" className="btn btn--ink btn--sm" onClick={handleQuickLogin}>
-                ورود سریع
-                <ArrowLeft size={15} />
-              </button>
-            </div>
-          </div>
 
           <p className="login-note">
             این نسخهٔ نمایشی است؛ اطلاعات فقط در مرورگر همین دستگاه ذخیره می‌شود
