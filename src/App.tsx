@@ -12,6 +12,7 @@ import { ROLE_HOME } from './data/seed';
 import type { Role } from './types';
 import { Home } from './pages/Home';
 import { Exams } from './pages/Exams';
+import { Gallery } from './pages/Gallery';
 import { Blog } from './pages/Blog';
 import { BlogPost } from './pages/BlogPost';
 import { Login } from './pages/Login';
@@ -61,6 +62,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/exams" element={<Exams />} />
+            <Route path="/gallery" element={<Gallery />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:id" element={<BlogPost />} />
             <Route path="/login" element={<Login />} />
