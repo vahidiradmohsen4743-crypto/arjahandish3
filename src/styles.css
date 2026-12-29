@@ -5985,6 +5985,170 @@ div[id] {
   }
 }
 
+/* --------------------------- Student transcript table --------------------------- */
+
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.transcript-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(120deg, rgba(247, 242, 232, 0.95), rgba(216, 231, 222, 0.6));
+}
+
+.transcript-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.transcript-seal {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.transcript-seal img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.transcript-id > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.6;
+}
+
+.transcript-id strong {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.transcript-id small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.transcript-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.transcript-gpa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1.45;
+}
+
+.transcript-gpa small {
+  color: rgba(247, 242, 232, 0.65);
+  font-size: 0.64rem;
+}
+
+.transcript-gpa strong {
+  color: var(--gold-soft);
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.transcript-table {
+  min-width: 640px;
+}
+
+.transcript-table thead th {
+  border-bottom: 1px solid var(--line-strong);
+  background: rgba(247, 242, 232, 0.75);
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+}
+
+.transcript-table tbody tr:nth-child(even) {
+  background: rgba(247, 242, 232, 0.35);
+}
+
+.transcript-table tbody tr:hover {
+  background: rgba(216, 231, 222, 0.4);
+}
+
+.transcript-table tfoot td {
+  padding-top: 12px;
+  border-top: 2px solid var(--line-strong);
+  border-bottom: 0;
+  background: rgba(247, 242, 232, 0.45);
+  font-weight: 800;
+}
+
+.transcript-table:not(.transcript-table--attendance) th:first-child,
+.transcript-table:not(.transcript-table--attendance) td:first-child {
+  width: 52px;
+  text-align: center;
+}
+
+.transcript-attendance {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.transcript-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.transcript-subhead h3 {
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.transcript-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.transcript-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .transcript-head {
+    padding: 12px 14px;
+  }
+
+  .transcript-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

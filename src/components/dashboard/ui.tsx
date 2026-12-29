@@ -381,6 +381,228 @@ export function AnnouncementList({
   );
 }
 
+/* ------------------------------ Transcript table ---------------------------- */
+
+function rateTone(rate: number | null): Tone {
+  if (rate === null) return 'muted';
+  if (rate >= 90) return 'excellent';
+  if (rate >= 75) return 'good';
+  if (rate >= 60) return 'acceptable';
+  return 'needsWork';
+}
+
+/** جدول جامع دانشگاهی: نمرهٔ همهٔ درس‌ها در دو نیمسال + حضور و غیاب روزهای مدرسه */
+export function TranscriptPanel({
+  studentId,
+  onNavigate,
+}: {
+  studentId: string;
+  onNavigate: (tab: string) => void;
+}) {
+  const { data } = useData();
+  const student = data.students.find((item) => item.id === studentId);
+  if (!student) return null;
+
+  const schoolClass = data.classes.find((item) => item.id === student.classId);
+  const rows = gradeRows(data, studentId);
+  const hasGrades = rows.some((row) => row.term1 || row.term2);
+  const term1Avg = termAverage(data, studentId, 'term1');
+  const term2Avg = termAverage(data, studentId, 'term2');
+  const totalAvg = overallAverage(data, studentId);
+  const totalMeta = scoreMeta(totalAvg);
+  const records = studentAttendance(data, studentId);
+  const stats = attendanceStats(records);
+  const recentRecords = records.slice(0, 5);
+
+  return (
+    <Panel
+      title="جدول کارنامه و حضور و غیاب"
+      subtitle="نمرهٔ هر درس در دو نیمسال، معدل و وضعیت حضور در یک نگاه"
+      action={<span className="soft-chip">سال تحصیلی ۱۴۰۵–۱۴۰۶</span>}
+    >
+      <div className="transcript">
+        <div className="transcript-head">
+          <div className="transcript-id">
+            <span className="transcript-seal">
+              <img src="/logo-original.png" alt="" width={512} height={512} />
+            </span>
+            <span>
+              <strong>{student.name}</strong>
+              <small>{schoolClass?.name} · دبیرستان دخترانه ارجح اندیش ۳</small>
+            </span>
+          </div>
+          <div className="transcript-meta">
+            <span className="transcript-gpa">
+              <small>معدل کل</small>
+              <strong>{faScore(totalAvg)}</strong>
+            </span>
+            <Badge tone={totalMeta.tone}>{totalMeta.label}</Badge>
+          </div>
+        </div>
+
+        {hasGrades ? (
+          <div className="table-wrap">
+            <table className="data-table transcript-table">
+              <thead>
+                <tr>
+                  <th>ردیف</th>
+                  <th>نام درس</th>
+                  <th>نیمسال اول</th>
+                  <th>نیمسال دوم</th>
+                  <th>معدل درس</th>
+                  <th>وضعیت</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => {
+                  const subjectAvg =
+                    row.term1 && row.term2
+                      ? (row.term1.score + row.term2.score) / 2
+                      : row.latest?.score ?? null;
+                  const meta = scoreMeta(subjectAvg);
+                  return (
+                    <tr key={row.subject.id}>
+                      <td className="muted">{faScore(index + 1)}</td>
+                      <td>
+                        <span className="subject-cell">
+                          <i
+                            className="subject-dot"
+                            style={{ background: row.subject.color }}
+                          />
+                          <span>
+                            <strong>{row.subject.name}</strong>
+                          </span>
+                        </span>
+                      </td>
+                      <td>
+                        {row.term1 ? (
+                          <span
+                            className={`score score--${scoreMeta(row.term1.score).tone}`}
+                          >
+                            {faScore(row.term1.score)}
+                          </span>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {row.term2 ? (
+                          <span
+                            className={`score score--${scoreMeta(row.term2.score).tone}`}
+                          >
+                            {faScore(row.term2.score)}
+                          </span>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <strong>{faScore(subjectAvg)}</strong>
+                      </td>
+                      <td>
+                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={2}>معدل نیمسال‌ها و معدل کل</td>
+                  <td>{faScore(term1Avg)}</td>
+                  <td>{faScore(term2Avg)}</td>
+                  <td>
+                    <span className="grade-total">
+                      <strong>{faScore(totalAvg)}</strong>
+                    </span>
+                  </td>
+                  <td>
+                    <Badge tone={totalMeta.tone}>{totalMeta.label}</Badge>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <div className="empty-state">
+            <BookOpen size={28} />
+            <strong>هنوز نمره‌ای ثبت نشده است</strong>
+            <p>نمره‌های ثبت‌شده توسط دبیران در این جدول نمایش داده می‌شود</p>
+          </div>
+        )}
+
+        <div className="transcript-attendance">
+          <div className="transcript-subhead">
+            <h3>حضور و غیاب</h3>
+            <div className="transcript-chips">
+              <Badge tone={rateTone(stats.rate)}>
+                درصد حضور: {faPercent(stats.rate)}
+              </Badge>
+              <span className="soft-chip">حاضر: {faScore(stats.present)} روز</span>
+              <span className="soft-chip">غایب: {faScore(stats.absent)} روز</span>
+              <span className="soft-chip">تأخیر: {faScore(stats.late)} روز</span>
+              <span className="soft-chip">موجه: {faScore(stats.excused)} روز</span>
+            </div>
+          </div>
+
+          {recentRecords.length === 0 ? (
+            <div className="empty-state">
+              <CalendarCheck size={28} />
+              <strong>هنوز حضور و غیابی ثبت نشده است</strong>
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table transcript-table transcript-table--attendance">
+                <thead>
+                  <tr>
+                    <th>تاریخ</th>
+                    <th>روز</th>
+                    <th>وضعیت</th>
+                    <th>توضیح</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentRecords.map((record) => (
+                    <tr key={record.id}>
+                      <td>{faDate(record.date)}</td>
+                      <td className="muted">{faWeekday(record.date)}</td>
+                      <td>
+                        <Badge tone={attendanceTone(record.status)}>
+                          {ATTENDANCE_LABELS[record.status]}
+                        </Badge>
+                      </td>
+                      <td className="muted">{record.note || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="transcript-foot">
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => onNavigate('grades')}
+            >
+              جزئیات نمره‌ها
+              <ArrowLeft size={15} />
+            </button>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => onNavigate('attendance')}
+            >
+              همهٔ روزهای حضور و غیاب
+              <ArrowLeft size={15} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 /* --------------------------------- Overview -------------------------------- */
 
 export function OverviewPanel({
@@ -500,6 +722,8 @@ export function OverviewPanel({
           tone="coral"
         />
       </div>
+
+      <TranscriptPanel studentId={studentId} onNavigate={onNavigate} />
 
       <div className="overview-grid">
         <Panel
