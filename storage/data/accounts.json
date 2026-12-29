@@ -1,1 +1,1 @@
-[{"id":"u-1798546613105","username":"cloudteacher@test.ir","password":"123456","role":"teacher","name":"cloudteacher","title":"دبیر","profileId":"t-1798546613105"}]
+[{"id":"u-1798546613105","username":"cloudteacher@test.ir","role":"teacher","name":"cloudteacher","title":"دبیر","profileId":"t-1798546613105","passwordHash":"6HEPiIBQj2A1O4xa3Zdj6T/X+Sy09EuhkI5EzI247ic=","salt":"iOuGLOQx1vQy8aU7gh3ANg==","iterations":100000}]
