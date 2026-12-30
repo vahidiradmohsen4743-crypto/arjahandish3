@@ -6872,3 +6872,335 @@ div[id] {
   text-align: center;
   max-width: 80vw;
 }
+
+/* ==========================================================================
+   IAU Karaj style — public header, hero banner, quick access and footer
+   ========================================================================== */
+
+.site-header-wrap {
+  --iau-blue: #0d55a8;
+  --iau-blue-deep: #0a3e82;
+  --iau-blue-soft: #eef5fe;
+  --iau-ink: #17395f;
+}
+
+.site-header-wrap .top-strip {
+  background: linear-gradient(90deg, #0a3b7c, #0e58ad 50%, #0a3b7c);
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.site-header-wrap .top-strip-pill {
+  background: #f4b63f;
+  color: #0a2d58;
+}
+
+.site-header-wrap .top-strip-quick a {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.site-header-wrap .top-strip-quick a:hover {
+  color: #ffe3a1;
+}
+
+.site-header-wrap .top-strip-quick a:not(:last-child) {
+  border-inline-end-color: rgba(255, 255, 255, 0.28);
+}
+
+.site-header-wrap .top-strip-date {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.site-header-wrap .top-strip-link {
+  color: #ffe3a1;
+}
+
+.site-header-wrap .site-header {
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid rgba(13, 85, 168, 0.14);
+  box-shadow: 0 6px 22px rgba(11, 51, 98, 0.06);
+}
+
+.site-header-wrap .brand-name {
+  color: #0b4a98;
+}
+
+.site-header-wrap .brand-number {
+  color: #0d56ad;
+}
+
+.site-header-wrap .brand-sub {
+  color: #6b7f99;
+}
+
+.site-header-wrap .desktop-nav a {
+  color: var(--iau-ink);
+}
+
+.site-header-wrap .desktop-nav a:hover {
+  color: var(--iau-blue);
+}
+
+.site-header-wrap .desktop-nav a::after {
+  background: var(--iau-blue);
+}
+
+.site-header-wrap .lang-switcher {
+  border-color: rgba(13, 85, 168, 0.22);
+  background: #fff;
+  color: var(--iau-ink);
+}
+
+.site-header-wrap .header-login {
+  background: var(--iau-blue);
+  box-shadow: 0 8px 20px rgba(13, 85, 168, 0.25);
+}
+
+.site-header-wrap .header-login:hover {
+  background: var(--iau-blue-deep);
+}
+
+.site-header-wrap .menu-btn {
+  border-color: rgba(13, 85, 168, 0.22);
+  color: var(--iau-blue);
+}
+
+.site-header-wrap .mega-menu {
+  border-color: rgba(13, 85, 168, 0.16);
+  color: var(--ink);
+}
+
+.site-header-wrap .mega-title {
+  color: var(--iau-blue);
+}
+
+.site-header-wrap .desktop-nav .mega-menu a {
+  color: var(--ink-soft);
+}
+
+.site-header-wrap .desktop-nav .mega-menu a:hover {
+  color: var(--iau-blue);
+}
+
+.site-header-wrap .mega-cta .btn--primary {
+  background: var(--iau-blue);
+}
+
+.site-header-wrap .mobile-nav {
+  background: #fff;
+  border-top: 1px solid rgba(13, 85, 168, 0.12);
+}
+
+.site-header-wrap .mobile-nav nav > a:not(.btn) {
+  border-bottom-color: rgba(13, 85, 168, 0.12);
+  color: var(--iau-ink);
+}
+
+.site-header-wrap .mobile-nav .btn--primary {
+  background: var(--iau-blue);
+}
+
+/* Full-width hero banner */
+.hero-banner {
+  position: relative;
+  padding: 18px 0 56px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(13, 86, 173, 0.1), transparent 36%),
+    linear-gradient(180deg, #f4f8fd 0%, #ffffff 78%);
+  border-bottom: 1px solid rgba(15, 78, 159, 0.08);
+}
+
+.hero-banner .container {
+  width: min(100% - 32px, 1320px);
+}
+
+.hero-slider {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 1280 / 470;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0e3a65;
+  box-shadow: 0 18px 44px rgba(11, 62, 124, 0.22);
+}
+
+.hero-slide {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+/* Quick access panel that overlaps the banner */
+.quick-access {
+  margin-top: -88px;
+  padding-bottom: 0;
+}
+
+.qa-panel {
+  padding: 18px 20px;
+  border: 1px solid rgba(15, 78, 159, 0.12);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(11, 42, 84, 0.16);
+}
+
+.qa-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.qa-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px;
+  border-radius: 10px;
+  background: transparent;
+  text-align: center;
+}
+
+.qa-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(15, 78, 159, 0.14);
+  background: #f5f9ff;
+  box-shadow: none;
+}
+
+.qa-icon,
+.qa-icon--coral,
+.qa-icon--gold,
+.qa-icon--teal {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #c9dcf5;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #eef5fe);
+  color: var(--iau-blue);
+}
+
+.qa-icon::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(13, 85, 168, 0.14);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.qa-copy {
+  align-items: center;
+  line-height: 1.6;
+}
+
+.qa-copy strong {
+  color: var(--iau-ink);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.qa-copy small {
+  color: #7a8ba1;
+  font-size: 0.7rem;
+}
+
+/* Deep blue footer, like the reference */
+.site-footer {
+  background: linear-gradient(180deg, #153e6d 0%, #0f2f56 55%, #0a2342 100%);
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.footer-top {
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+.footer-about p {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.footer-col h3 {
+  color: #8fc1ff;
+}
+
+.footer-col > a {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.footer-col > a:hover {
+  color: #ffd47a;
+}
+
+.footer-contact svg {
+  color: #8fc1ff;
+}
+
+.footer-contact p a:hover {
+  color: #ffd47a;
+}
+
+.footer-bottom {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.footer-domain {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.back-top {
+  color: #ffd47a;
+}
+
+.footer-watermark {
+  color: rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 720px) {
+  .hero-banner {
+    padding: 10px 0 40px;
+  }
+
+  .hero-banner .container {
+    width: calc(100% - 24px);
+  }
+
+  .hero-slider {
+    aspect-ratio: 2.35 / 1;
+    border-radius: 8px;
+  }
+
+  .quick-access {
+    margin-top: -46px;
+  }
+
+  .qa-panel {
+    padding: 12px 8px;
+    border-radius: 10px;
+  }
+
+  .quick-access .qa-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 4px;
+  }
+
+  .qa-item {
+    padding: 10px 6px;
+  }
+
+  .qa-icon,
+  .qa-icon--coral,
+  .qa-icon--gold,
+  .qa-icon--teal {
+    width: 46px;
+    height: 46px;
+  }
+
+  .qa-copy strong {
+    font-size: 0.8rem;
+  }
+
+  .qa-copy small {
+    font-size: 0.66rem;
+  }
+}
