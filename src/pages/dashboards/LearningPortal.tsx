@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   BookOpen,
   CalendarCheck,
+  ExternalLink,
   FileText,
   Info,
   KeyRound,
@@ -10,6 +12,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { ROLE_LABELS } from '../../data/seed';
 import { useData } from '../../context/DataContext';
 import { DashboardLayout, type DashTab } from '../../components/dashboard/DashboardLayout';
 import {
@@ -35,7 +38,7 @@ const baseTabs: DashTab[] = [
 ];
 
 export function LearningPortal({ role }: { role: 'student' | 'parent' }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { data, exams } = useData();
   const [tab, setTab] = useState('overview');
   const [childId, setChildId] = useState('');
@@ -53,6 +56,21 @@ export function LearningPortal({ role }: { role: 'student' | 'parent' }) {
   if (!student) {
     return (
       <div className="dash-shell">
+        <header className="dash-topbar">
+          <div className="dash-topbar-title">
+            <span className="dash-role-chip">{ROLE_LABELS[user.role]}</span>
+            <h1>پنل اختصاصی</h1>
+          </div>
+          <div className="dash-topbar-meta">
+            <Link to="/" className="dash-site-link">
+              <ExternalLink size={17} />
+              مشاهدهٔ وب‌سایت مدرسه
+            </Link>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => { logout(); window.location.assign('/'); }}>
+              خروج از حساب
+            </button>
+          </div>
+        </header>
         <main className="dash-content">
           <div className="empty-state">
             <UsersRound size={32} />

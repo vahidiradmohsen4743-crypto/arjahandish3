@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, LogOut } from 'lucide-react';
@@ -31,6 +32,13 @@ export function DashboardLayout({
   if (!user) return null;
 
   const activeTab = tabs.find((tab) => tab.id === active) ?? tabs[0];
+
+  useEffect(() => {
+    const mobileActive = document.querySelector('.dash-mobile-tab.is-active');
+    mobileActive?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    const sidebarActive = document.querySelector('.dash-nav-item.is-active');
+    sidebarActive?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [active]);
   const today = new Date();
   const ownPhoto =
     user.role === 'student'

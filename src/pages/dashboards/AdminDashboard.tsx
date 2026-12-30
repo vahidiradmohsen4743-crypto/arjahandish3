@@ -1531,7 +1531,7 @@ function LoginLogPanel() {
         )}
         <div className="panel-footnote">
           <ShieldCheck size={15} />
-          IP از طریق Cloudflare خوانده می‌شود گزارش ورودها در همین مرورگر ذخیره
+          IP از طریق سرور خوانده می‌شود گزارش ورودها در همین مرورگر ذخیره
           می‌شود
         </div>
       </Panel>
