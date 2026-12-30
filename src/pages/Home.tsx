@@ -277,55 +277,6 @@ export function Home() {
       <SiteHeader />
 
       <main>
-        {/* Hero banner */}
-        <section className="hero-banner" aria-label="بنر اصلی مدرسه">
-          <div className="container">
-            <figure className="hero-slider">
-              <img
-                className="hero-slide"
-                src="/images/hero-leaders-original.jpg"
-                alt="تصویر رهبران انقلاب اسلامی در برابر پرچم جمهوری اسلامی ایران"
-              />
-            </figure>
-          </div>
-        </section>
-
-        {/* Quick access */}
-        <section className="quick-access" id="quick" aria-label="دسترسی سریع">
-          <div className="container">
-            <div className="qa-panel">
-              <h2 className="visually-hidden">دسترسی سریع</h2>
-
-              <div className="qa-grid">
-                {quickAccess.map((item) => {
-                  const Icon = item.icon;
-                  const content = (
-                    <>
-                      <span className={`qa-icon qa-icon--${item.tone}`}>
-                        <Icon size={21} />
-                      </span>
-                      <span className="qa-copy">
-                        <strong>{item.label}</strong>
-                        <small>{item.hint}</small>
-                      </span>
-                    </>
-                  );
-
-                  return item.to ? (
-                    <Link key={item.label} to={item.to} className="qa-item">
-                      {content}
-                    </Link>
-                  ) : (
-                    <a key={item.label} href={item.href} className="qa-item">
-                      {content}
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Intro */}
         <section className="hero">
           <div className="hero-pattern" aria-hidden="true" />
@@ -623,6 +574,55 @@ export function Home() {
                 </div>
                 <PathArt variant="humanities" className="path-art" />
               </article>
+            </div>
+          </div>
+        </section>
+
+        {/* Hero banner */}
+        <section className="hero-banner" aria-label="بنر اصلی مدرسه">
+          <div className="container">
+            <figure className="hero-slider">
+              <img
+                className="hero-slide"
+                src="/images/hero-leaders-original.jpg"
+                alt="تصویر رهبران انقلاب اسلامی در برابر پرچم جمهوری اسلامی ایران"
+              />
+            </figure>
+          </div>
+        </section>
+
+        {/* Quick access */}
+        <section className="quick-access" id="quick" aria-label="دسترسی سریع">
+          <div className="container">
+            <div className="qa-panel">
+              <h2 className="visually-hidden">دسترسی سریع</h2>
+
+              <div className="qa-grid">
+                {quickAccess.map((item) => {
+                  const Icon = item.icon;
+                  const content = (
+                    <>
+                      <span className={`qa-icon qa-icon--${item.tone}`}>
+                        <Icon size={21} />
+                      </span>
+                      <span className="qa-copy">
+                        <strong>{item.label}</strong>
+                        <small>{item.hint}</small>
+                      </span>
+                    </>
+                  );
+
+                  return item.to ? (
+                    <Link key={item.label} to={item.to} className="qa-item">
+                      {content}
+                    </Link>
+                  ) : (
+                    <a key={item.label} href={item.href} className="qa-item">
+                      {content}
+                    </a>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>

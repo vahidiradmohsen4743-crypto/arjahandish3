@@ -7036,7 +7036,7 @@ div[id] {
 /* Quick access panel that overlaps the banner */
 .quick-access {
   margin-top: -88px;
-  padding-bottom: 0;
+  padding-bottom: 48px;
 }
 
 .qa-panel {
@@ -7173,6 +7173,7 @@ div[id] {
 
   .quick-access {
     margin-top: -46px;
+    padding-bottom: 28px;
   }
 
   .qa-panel {
