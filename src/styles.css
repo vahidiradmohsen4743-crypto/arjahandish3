@@ -3993,6 +3993,11 @@ div[id] {
   border-bottom: 0;
 }
 
+.att-edit-row td {
+  background: rgba(47, 139, 132, 0.07);
+  padding: 12px 15px;
+}
+
 .att-row:nth-child(even) {
   background: rgba(247, 242, 232, 0.35);
 }

@@ -44,6 +44,10 @@ interface DataContextValue {
   deleteGrade: (id: string) => void;
   saveAttendance: (records: AttendanceInput[]) => { added: number; updated: number };
   deleteAttendance: (id: string) => void;
+  updateAttendance: (
+    id: string,
+    input: { studentId: string; date: string },
+  ) => 'updated' | 'conflict' | 'missing';
   addTeacher: (input: Omit<Teacher, 'id'>) => string;
   deleteTeacher: (id: string) => void;
   addStudent: (input: StudentInput) => string;
@@ -303,6 +307,30 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const updateAttendance = useCallback(
+    (
+      id: string,
+      input: { studentId: string; date: string },
+    ): 'updated' | 'conflict' | 'missing' => {
+      const record = data.attendance.find((item) => item.id === id);
+      if (!record) return 'missing';
+      const nextId = `a-${input.studentId}-${input.date}`;
+      if (data.attendance.some((item) => item.id === nextId && item.id !== id)) {
+        return 'conflict';
+      }
+      setData((prev) => ({
+        ...prev,
+        attendance: prev.attendance.map((item) =>
+          item.id === id
+            ? { ...item, id: nextId, studentId: input.studentId, date: input.date }
+            : item,
+        ),
+      }));
+      return 'updated';
+    },
+    [data.attendance],
+  );
+
   const addTeacher = useCallback((input: Omit<Teacher, 'id'>): string => {
     const id = `t-${Date.now()}`;
     setData((prev) => ({
@@ -527,6 +555,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteGrade,
       saveAttendance,
       deleteAttendance,
+      updateAttendance,
       addTeacher,
       deleteTeacher,
       addStudent,
@@ -553,6 +582,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteGrade,
       saveAttendance,
       deleteAttendance,
+      updateAttendance,
       addTeacher,
       deleteTeacher,
       addStudent,

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   CalendarCheck,
   CalendarDays,
   CheckCircle2,
+  Pencil,
   Save,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
 import {
@@ -15,7 +17,11 @@ import {
   toIsoDate,
 } from '../../../lib/format';
 import { attendanceTone } from '../../../lib/metrics';
-import type { AttendanceInput, AttendanceStatus } from '../../../types';
+import type {
+  AttendanceInput,
+  AttendanceRecord,
+  AttendanceStatus,
+} from '../../../types';
 import { Badge, Notice, Panel } from '../../../components/dashboard/ui';
 
 type DraftEntry = { status: AttendanceStatus; note: string };
@@ -29,7 +35,8 @@ const statusOptions: { value: AttendanceStatus; label: string }[] = [
 ];
 
 export function AttendanceManager({ admin = false }: { admin?: boolean }) {
-  const { data, saveAttendance, deleteAttendance } = useData();
+  const { data, saveAttendance, deleteAttendance, updateAttendance } =
+    useData();
   const [date, setDate] = useState(() => toIsoDate());
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
   const [draft, setDraft] = useState<Draft>(() =>
@@ -40,6 +47,10 @@ export function AttendanceManager({ admin = false }: { admin?: boolean }) {
     text: string;
   } | null>(null);
   const [showAllLog, setShowAllLog] = useState(false);
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const [editDate, setEditDate] = useState('');
+  const [editClassId, setEditClassId] = useState('');
+  const [editStudentId, setEditStudentId] = useState('');
 
   const classList = data.students.filter((student) => student.classId === classId);
   const classStudentIds = new Set(classList.map((student) => student.id));
@@ -84,6 +95,43 @@ export function AttendanceManager({ admin = false }: { admin?: boolean }) {
     setClassId(nextClassId);
     setDraft(buildDraft(date, nextClassId));
     setMessage(null);
+  }
+
+  function startEdit(record: AttendanceRecord) {
+    const student = data.students.find((item) => item.id === record.studentId);
+    setEditingRecordId(record.id);
+    setEditDate(record.date);
+    setEditClassId(student?.classId ?? classId);
+    setEditStudentId(record.studentId);
+    setMessage(null);
+  }
+
+  function saveEdit(recordId: string) {
+    if (!editDate) {
+      setMessage({ tone: 'warning', text: 'تاریخ را انتخاب کنید' });
+      return;
+    }
+    if (!editStudentId) {
+      setMessage({ tone: 'warning', text: 'دانش‌آموز را انتخاب کنید' });
+      return;
+    }
+    const result = updateAttendance(recordId, {
+      studentId: editStudentId,
+      date: editDate,
+    });
+    if (result === 'conflict') {
+      setMessage({
+        tone: 'warning',
+        text: 'برای این دانش‌آموز در این تاریخ قبلاً حضور و غیاب ثبت شده است',
+      });
+      return;
+    }
+    if (result === 'missing') {
+      setMessage({ tone: 'warning', text: 'این ثبت پیدا نشد' });
+      return;
+    }
+    setEditingRecordId(null);
+    setMessage({ tone: 'success', text: 'ثبت حضور و غیاب ویرایش شد' });
   }
 
   function setStatus(studentId: string, status: AttendanceStatus) {
@@ -293,7 +341,7 @@ export function AttendanceManager({ admin = false }: { admin?: boolean }) {
       {admin && (
         <Panel
           title="ثبت‌های حضور و غیاب این کلاس"
-          subtitle="برای ویرایش، تاریخ و وضعیت را در بخش بالا تغییر دهید یا ثبت را حذف کنید"
+          subtitle="برای ویرایش تاریخ، کلاس یا دانش‌آموز هر ثبت، دکمهٔ ویرایش آن را بزنید یا ثبت را حذف کنید"
           action={
             <span className="soft-chip">
               {faNumber(logRecords.length, 'integer')} ثبت
@@ -324,37 +372,137 @@ export function AttendanceManager({ admin = false }: { admin?: boolean }) {
                       const student = data.students.find(
                         (item) => item.id === record.studentId,
                       );
+                      const editing = editingRecordId === record.id;
+                      const editClassStudents = data.students.filter(
+                        (item) => item.classId === editClassId,
+                      );
                       return (
-                        <tr key={record.id}>
-                          <td>{student?.name ?? '—'}</td>
-                          <td>{faDate(record.date)}</td>
-                          <td className="muted">{faWeekday(record.date)}</td>
-                          <td>
-                            <Badge tone={attendanceTone(record.status)}>
-                              {ATTENDANCE_LABELS[record.status]}
-                            </Badge>
-                          </td>
-                          <td className="muted">{record.note || '—'}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="icon-btn icon-btn--danger"
-                              aria-label={`حذف حضور ${student?.name ?? ''} در ${faDate(record.date)}`}
-                              title="حذف ثبت حضور"
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `ثبت حضور ${student?.name ?? ''} در ${faDate(record.date)} حذف شود؟`,
-                                  )
-                                ) {
-                                  deleteAttendance(record.id);
-                                }
-                              }}
-                            >
-                              <Trash2 size={17} />
-                            </button>
-                          </td>
-                        </tr>
+                        <Fragment key={record.id}>
+                          <tr>
+                            <td>{student?.name ?? '—'}</td>
+                            <td>{faDate(record.date)}</td>
+                            <td className="muted">{faWeekday(record.date)}</td>
+                            <td>
+                              <Badge tone={attendanceTone(record.status)}>
+                                {ATTENDANCE_LABELS[record.status]}
+                              </Badge>
+                            </td>
+                            <td className="muted">{record.note || '—'}</td>
+                            <td>
+                              <span
+                                style={{ display: 'inline-flex', gap: 6 }}
+                              >
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  aria-label={`ویرایش حضور ${student?.name ?? ''} در ${faDate(record.date)}`}
+                                  title="ویرایش ثبت حضور"
+                                  onClick={() => startEdit(record)}
+                                >
+                                  <Pencil size={17} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="icon-btn icon-btn--danger"
+                                  aria-label={`حذف حضور ${student?.name ?? ''} در ${faDate(record.date)}`}
+                                  title="حذف ثبت حضور"
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        `ثبت حضور ${student?.name ?? ''} در ${faDate(record.date)} حذف شود؟`,
+                                      )
+                                    ) {
+                                      deleteAttendance(record.id);
+                                      if (editing) setEditingRecordId(null);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 size={17} />
+                                </button>
+                              </span>
+                            </td>
+                          </tr>
+                          {editing && (
+                            <tr className="att-edit-row">
+                              <td colSpan={6}>
+                                <div className="editor-controls">
+                                  <label className="field">
+                                    <span className="field-label">تاریخ</span>
+                                    <input
+                                      type="date"
+                                      value={editDate}
+                                      onChange={(event) =>
+                                        setEditDate(event.target.value)
+                                      }
+                                    />
+                                  </label>
+                                  <label className="field">
+                                    <span className="field-label">کلاس</span>
+                                    <select
+                                      value={editClassId}
+                                      onChange={(event) => {
+                                        const nextClass = event.target.value;
+                                        setEditClassId(nextClass);
+                                        const nextStudents =
+                                          data.students.filter(
+                                            (item) =>
+                                              item.classId === nextClass,
+                                          );
+                                        setEditStudentId(
+                                          nextStudents.some(
+                                            (item) =>
+                                              item.id === editStudentId,
+                                          )
+                                            ? editStudentId
+                                            : (nextStudents[0]?.id ?? ''),
+                                        );
+                                      }}
+                                    >
+                                      {data.classes.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                          {item.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="field">
+                                    <span className="field-label">
+                                      دانش‌آموز
+                                    </span>
+                                    <select
+                                      value={editStudentId}
+                                      onChange={(event) =>
+                                        setEditStudentId(event.target.value)
+                                      }
+                                    >
+                                      {editClassStudents.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                          {item.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <button
+                                    type="button"
+                                    className="btn btn--primary btn--sm"
+                                    onClick={() => saveEdit(record.id)}
+                                  >
+                                    <Save size={16} />
+                                    ذخیرهٔ تغییر
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn--ghost btn--sm"
+                                    onClick={() => setEditingRecordId(null)}
+                                  >
+                                    <X size={16} />
+                                    انصراف
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })}
                   </tbody>
