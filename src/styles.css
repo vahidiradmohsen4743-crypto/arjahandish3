@@ -7030,6 +7030,7 @@ div[id] {
   height: 100%;
   object-fit: cover;
   object-position: center 16%;
+  background: #0e3a65;
 }
 
 /* Quick access panel that overlaps the banner */

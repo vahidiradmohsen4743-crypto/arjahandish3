@@ -283,8 +283,8 @@ export function Home() {
             <figure className="hero-slider">
               <img
                 className="hero-slide"
-                src="/images/hero-leaders.jpg"
-                alt="تصویر یادبود رهبران انقلاب اسلامی در برابر پرچم جمهوری اسلامی ایران"
+                src="/images/hero-leaders-original.jpg"
+                alt="تصویر رهبران انقلاب اسلامی در برابر پرچم جمهوری اسلامی ایران"
               />
             </figure>
           </div>
