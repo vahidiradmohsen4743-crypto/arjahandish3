@@ -4,6 +4,7 @@ import {
   ClipboardList,
   BookOpen,
   FileText,
+  KeyRound,
   Megaphone,
   UsersRound,
 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { DashboardLayout, type DashTab } from '../../components/dashboard/DashboardLayout';
 import { AnnouncementList, Panel } from '../../components/dashboard/ui';
+import { PasswordPanel } from '../../components/dashboard/PasswordPanel';
 import { AttendanceManager } from './teacher/AttendanceManager';
 import { ExamManager } from './teacher/ExamManager';
 import { BlogManager } from './teacher/BlogManager';
@@ -24,6 +26,7 @@ const tabs: DashTab[] = [
   { id: 'blog', label: 'وبلاگ', icon: BookOpen },
   { id: 'students', label: 'دانش‌آموزان', icon: UsersRound },
   { id: 'news', label: 'اطلاعیه‌ها', icon: Megaphone },
+  { id: 'password', label: 'تغییر رمز عبور', icon: KeyRound },
 ];
 
 export function TeacherDashboard() {
@@ -74,6 +77,7 @@ export function TeacherDashboard() {
           </Panel>
         </div>
       )}
+      {tab === 'password' && <PasswordPanel />}
     </DashboardLayout>
   );
 }

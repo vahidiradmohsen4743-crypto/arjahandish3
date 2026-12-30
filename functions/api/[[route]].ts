@@ -348,15 +348,98 @@ async function handleSaveData(request: Request, env: Env): Promise<Response> {
   return json({ ok: true });
 }
 
-async function handleGetAccounts(env: Env): Promise<Response> {
-  const data = await readJsonFile(env, 'accounts.json');
-  return json(Array.isArray(data) ? data : []);
+async function getSessionUser(request: Request, env: Env): Promise<AuthUser | null> {
+  const token = getCookie(request, AUTH_COOKIE);
+  if (!token) return null;
+  const payload = await verifyJwt(env, token);
+  if (!payload) return null;
+  return {
+    id: String(payload.sub ?? ''),
+    username: String(payload.username ?? ''),
+    role: String(payload.role ?? ''),
+    name: String(payload.name ?? ''),
+    title: String(payload.title ?? ''),
+    profileId: payload.profileId ? String(payload.profileId) : undefined,
+  };
+}
+
+/** Admin-only: all usernames and passwords, decrypted for the admin panel. */
+async function handleGetAccounts(request: Request, env: Env): Promise<Response> {
+  const user = await getSessionUser(request, env);
+  if (!user) return errorJson('unauthorized', 401);
+  if (user.role !== 'admin') return errorJson('forbidden', 403);
+  const accounts = await readAccounts(env);
+  const list = [];
+  for (const account of accounts) {
+    list.push({
+      ...publicUser(account),
+      password: await revealPassword(env, account.passwordSealed),
+    });
+  }
+  return json(list);
 }
 
 async function handleSaveAccounts(request: Request, env: Env): Promise<Response> {
+  const user = await getSessionUser(request, env);
+  if (!user) return errorJson('unauthorized', 401);
+  if (user.role !== 'admin') return errorJson('forbidden', 403);
   const payload = await request.json().catch(() => null);
   if (!Array.isArray(payload)) return errorJson('bad-accounts', 400);
   await writeJsonFile(env, 'accounts.json', payload, 'Update accounts');
+  return json({ ok: true });
+}
+
+/** Any signed-in user changes their own password after confirming the current one. */
+async function handleAuthChangePassword(request: Request, env: Env): Promise<Response> {
+  const user = await getSessionUser(request, env);
+  if (!user) return errorJson('unauthorized', 401);
+  const payload = (await request.json().catch(() => null)) as
+    | { currentPassword?: string; newPassword?: string }
+    | null;
+  const currentPassword = String(payload?.currentPassword ?? '');
+  const newPassword = String(payload?.newPassword ?? '');
+  if (!currentPassword) return errorJson('bad-credentials', 400);
+  if (newPassword.length < 6) return errorJson('bad-password', 400);
+
+  const accounts = await readAccounts(env);
+  const account = accounts.find(
+    (item) => item.username.toLowerCase() === user.username.toLowerCase(),
+  );
+  if (!account) return errorJson('unauthorized', 401);
+  const ok = await verifyPassword(currentPassword, account);
+  if (!ok) return errorJson('wrong-password', 401);
+
+  const hashed = await hashPassword(newPassword);
+  account.passwordHash = hashed.hash;
+  account.salt = hashed.salt;
+  account.iterations = hashed.iterations;
+  account.passwordSealed = await sealPassword(env, newPassword);
+  await saveAccounts(env, accounts);
+  return json({ ok: true });
+}
+
+/** Admin-only: set a new password for any account. */
+async function handleAdminSetPassword(request: Request, env: Env): Promise<Response> {
+  const user = await getSessionUser(request, env);
+  if (!user) return errorJson('unauthorized', 401);
+  if (user.role !== 'admin') return errorJson('forbidden', 403);
+  const payload = (await request.json().catch(() => null)) as
+    | { username?: string; password?: string }
+    | null;
+  const username = String(payload?.username ?? '').trim().toLowerCase();
+  const password = String(payload?.password ?? '');
+  if (!username) return errorJson('bad-username', 400);
+  if (password.length < 6) return errorJson('bad-password', 400);
+
+  const accounts = await readAccounts(env);
+  const account = accounts.find((item) => item.username.toLowerCase() === username);
+  if (!account) return errorJson('not-found', 404);
+  const hashed = await hashPassword(password);
+  account.passwordHash = hashed.hash;
+  account.salt = hashed.salt;
+  account.iterations = hashed.iterations;
+  account.passwordSealed = await sealPassword(env, password);
+  await saveAccounts(env, accounts);
   return json({ ok: true });
 }
 
@@ -395,7 +478,11 @@ interface AccountRecord {
   passwordHash: string;
   salt: string;
   iterations: number;
+  // Encrypted copy of the password so only an admin can view it.
+  passwordSealed?: string;
 }
+
+const DEFAULT_PASSWORD = '12345678';
 
 interface AuthUser {
   id: string;
@@ -450,6 +537,45 @@ async function verifyPassword(password: string, account: AccountRecord): Promise
 
 function getJwtSecret(env: Env): string {
   return env.JWT_SECRET || env.GITHUB_TOKEN;
+}
+
+async function getSealKey(env: Env): Promise<CryptoKey> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`arja-password-seal|${getJwtSecret(env)}`),
+  );
+  return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
+}
+
+async function sealPassword(env: Env, plain: string): Promise<string> {
+  const key = await getSealKey(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = new Uint8Array(
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain)),
+  );
+  const combined = new Uint8Array(iv.length + encrypted.length);
+  combined.set(iv);
+  combined.set(encrypted, iv.length);
+  return bytesToBase64(combined);
+}
+
+async function revealPassword(env: Env, sealed: string | undefined): Promise<string | null> {
+  if (!sealed) return null;
+  try {
+    const bytes = base64ToBytes(sealed);
+    const key = await getSealKey(env);
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: bytes.slice(0, 12) },
+      key,
+      bytes.slice(12),
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    return null;
+  }
 }
 
 function base64UrlEncode(input: string | Uint8Array): string {
@@ -541,7 +667,7 @@ async function readAccounts(env: Env): Promise<AccountRecord[]> {
   let accounts: AccountRecord[] = Array.isArray(data) ? (data as AccountRecord[]) : [];
   let changed = false;
 
-  // Migrate legacy plaintext passwords to hashed form.
+  // Migrate legacy plaintext passwords to hashed + sealed form.
   for (const account of accounts) {
     const legacy = (account as unknown as { password?: string }).password;
     if (legacy && !account.passwordHash) {
@@ -549,16 +675,30 @@ async function readAccounts(env: Env): Promise<AccountRecord[]> {
       account.passwordHash = hashed.hash;
       account.salt = hashed.salt;
       account.iterations = hashed.iterations;
+      account.passwordSealed = await sealPassword(env, legacy);
+      delete (account as unknown as { password?: string }).password;
+      changed = true;
+    } else if (legacy && !account.passwordSealed) {
+      account.passwordSealed = await sealPassword(env, legacy);
       delete (account as unknown as { password?: string }).password;
       changed = true;
     }
   }
 
+  // Accounts created before the sealed copy existed: keep the known default password viewable.
+  for (const account of accounts) {
+    if (account.passwordSealed) continue;
+    if (await verifyPassword(DEFAULT_PASSWORD, account)) {
+      account.passwordSealed = await sealPassword(env, DEFAULT_PASSWORD);
+      changed = true;
+    }
+  }
+
   const defaults = [
-    { username: 'admin', password: '12345678', role: 'admin', name: 'مدیر', title: 'مدیر' },
-    { username: 'moallem', password: '12345678', role: 'teacher', name: 'دکتر سارا رضایی', title: 'دبیر ریاضی و فیزیک', profileId: 't1' },
-    { username: 'negar', password: '12345678', role: 'student', name: 'نگار احمدی', title: 'دانش‌آموز پایه دهم تجربی', profileId: 's1' },
-    { username: 'valed', password: '12345678', role: 'parent', name: 'مریم احمدی', title: 'ولی دانش‌آموزان', profileId: 'p1' },
+    { username: 'admin', password: DEFAULT_PASSWORD, role: 'admin', name: 'مدیر', title: 'مدیر' },
+    { username: 'moallem', password: DEFAULT_PASSWORD, role: 'teacher', name: 'دکتر سارا رضایی', title: 'دبیر ریاضی و فیزیک', profileId: 't1' },
+    { username: 'negar', password: DEFAULT_PASSWORD, role: 'student', name: 'نگار احمدی', title: 'دانش‌آموز پایه دهم تجربی', profileId: 's1' },
+    { username: 'valed', password: DEFAULT_PASSWORD, role: 'parent', name: 'مریم احمدی', title: 'ولی دانش‌آموزان', profileId: 'p1' },
   ];
   for (const item of defaults) {
     if (accounts.some((acc) => acc.username.toLowerCase() === item.username.toLowerCase())) continue;
@@ -573,6 +713,7 @@ async function readAccounts(env: Env): Promise<AccountRecord[]> {
       passwordHash: hashed.hash,
       salt: hashed.salt,
       iterations: hashed.iterations,
+      passwordSealed: await sealPassword(env, item.password),
     });
     changed = true;
   }
@@ -1114,7 +1255,7 @@ export async function onRequest(context: Ctx): Promise<Response> {
       return await handleSaveData(request, env);
     }
     if (method === 'GET' && parts.length === 1 && parts[0] === 'accounts') {
-      return await handleGetAccounts(env);
+      return await handleGetAccounts(request, env);
     }
     if (method === 'POST' && parts.length === 1 && parts[0] === 'accounts') {
       return await handleSaveAccounts(request, env);
@@ -1136,6 +1277,18 @@ export async function onRequest(context: Ctx): Promise<Response> {
     }
     if (method === 'GET' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'me') {
       return await handleAuthMe(request, env);
+    }
+    if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'change-password') {
+      return await handleAuthChangePassword(request, env);
+    }
+    if (
+      method === 'POST' &&
+      parts.length === 3 &&
+      parts[0] === 'auth' &&
+      parts[1] === 'admin' &&
+      parts[2] === 'set-password'
+    ) {
+      return await handleAdminSetPassword(request, env);
     }
     if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'logout') {
       return await handleAuthLogout();

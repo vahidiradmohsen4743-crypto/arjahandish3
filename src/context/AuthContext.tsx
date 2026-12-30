@@ -32,6 +32,7 @@ interface AuthContextValue {
     password: string;
     name?: string;
   }) => Promise<string | null>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -226,6 +227,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refreshLoginLog],
   );
 
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string): Promise<string | null> => {
+      const res = await apiFetch('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        const code = (data as { error?: string } | null)?.error;
+        if (code === 'wrong-password') return 'رمز فعلی درست نیست';
+        if (code === 'bad-password') return 'رمز جدید باید حداقل ۶ کاراکتر باشد';
+        if (code === 'unauthorized') return 'نشست شما منقضی شده دوباره وارد شوید';
+        return 'تغییر رمز ممکن نشد دوباره تلاش کنید';
+      }
+      return null;
+    },
+    [],
+  );
+
   const logout = useCallback(async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
@@ -236,8 +256,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, login, logout, loginLog, registerAdmin, registerTeacher }),
-    [user, login, logout, loginLog, registerAdmin, registerTeacher],
+    () => ({ user, login, logout, loginLog, registerAdmin, registerTeacher, changePassword }),
+    [user, login, logout, loginLog, registerAdmin, registerTeacher, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

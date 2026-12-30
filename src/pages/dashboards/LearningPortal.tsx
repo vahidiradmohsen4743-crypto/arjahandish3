@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   FileText,
   Info,
+  KeyRound,
   LayoutDashboard,
   Megaphone,
   UsersRound,
@@ -21,6 +22,7 @@ import {
 } from '../../components/dashboard/ui';
 import { faNumber, faPercent, faScore } from '../../lib/format';
 import { ExamLibrary } from '../../components/ExamLibrary';
+import { PasswordPanel } from '../../components/dashboard/PasswordPanel';
 import { attendanceStats, overallAverage, scoreMeta } from '../../lib/metrics';
 
 const baseTabs: DashTab[] = [
@@ -29,6 +31,7 @@ const baseTabs: DashTab[] = [
   { id: 'attendance', label: 'حضور و غیاب', icon: CalendarCheck },
   { id: 'exams', label: 'نمونه سوالات', icon: FileText },
   { id: 'news', label: 'اطلاعیه‌ها', icon: Megaphone },
+  { id: 'password', label: 'تغییر رمز عبور', icon: KeyRound },
 ];
 
 export function LearningPortal({ role }: { role: 'student' | 'parent' }) {
@@ -256,6 +259,8 @@ export function LearningPortal({ role }: { role: 'student' | 'parent' }) {
           </Panel>
         </div>
       )}
+
+      {active === 'password' && <PasswordPanel />}
     </DashboardLayout>
   );
 }

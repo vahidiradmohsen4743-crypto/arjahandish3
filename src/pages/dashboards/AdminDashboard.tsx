@@ -6,10 +6,13 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   Film,
   ImagePlus,
   Images,
+  KeyRound,
   LayoutDashboard,
   LogIn,
   MapPin,
@@ -28,12 +31,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
+import { DEFAULT_SITE_SETTINGS, ROLE_LABELS, SCHOOL } from '../../data/seed';
 import {
-  DEMO_USERS,
-  DEFAULT_SITE_SETTINGS,
-  ROLE_LABELS,
-  SCHOOL,
-} from '../../data/seed';
+  fetchAccountDirectory,
+  setAccountPassword,
+  type AccountDirectoryEntry,
+} from '../../lib/library';
 import {
   faDate,
   faNumber,
@@ -52,6 +55,7 @@ import {
   scoreMeta,
 } from '../../lib/metrics';
 import { DashboardLayout, type DashTab } from '../../components/dashboard/DashboardLayout';
+import { PasswordPanel } from '../../components/dashboard/PasswordPanel';
 import {
   AnnouncementList,
   Badge,
@@ -76,6 +80,7 @@ const tabs: DashTab[] = [
   { id: 'logins', label: 'گزارش ورودها', icon: LogIn },
   { id: 'site', label: 'تنظیمات سایت', icon: MapPin },
   { id: 'accounts', label: 'حساب‌ها و تنظیمات', icon: Settings },
+  { id: 'password', label: 'رمز عبور من', icon: KeyRound },
 ];
 
 const categories = [
@@ -115,6 +120,7 @@ export function AdminDashboard() {
       {tab === 'students' && <StudentsRoster />}
       {tab === 'site' && <SiteSettingsManager />}
       {tab === 'accounts' && <AccountsSettings />}
+      {tab === 'password' && <PasswordPanel />}
     </DashboardLayout>
   );
 }
@@ -1437,60 +1443,7 @@ function AccountsSettings() {
 
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
-      <Panel
-        title="حساب‌های نمایشی"
-        subtitle="با هر حساب می‌توانید نقش مربوط را در سامانه ببینید"
-        action={
-          <span className="panel-icon panel-icon--teal">
-            <ShieldCheck size={19} />
-          </span>
-        }
-      >
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>نقش</th>
-                <th>نام</th>
-                <th>نام کاربری</th>
-                <th>دسترسی</th>
-              </tr>
-            </thead>
-            <tbody>
-              {DEMO_USERS.map((account) => (
-                <tr key={account.id}>
-                  <td>
-                    <Badge tone={roleTone[account.role]}>
-                      {ROLE_LABELS[account.role]}
-                    </Badge>
-                  </td>
-                  <td>
-                    <span className="person-cell">
-                      <span className="avatar avatar--xs">
-                        {account.name.charAt(0)}
-                      </span>
-                      <span>
-                        <strong>{account.name}</strong>
-                        <small>{account.title}</small>
-                      </span>
-                    </span>
-                  </td>
-                  <td>
-                    <code className="cred-chip" dir="ltr">
-                      {account.username}
-                    </code>
-                  </td>
-                  <td className="muted">{ROLE_LABELS[account.role]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="panel-footnote">
-          <CheckCircle2 size={15} />
-          احراز هویت سمت سرور انجام می‌شود و رمزها در مرورگر ذخیره نمی‌شوند
-        </div>
-      </Panel>
+      <AccountsDirectory />
 
       <div className="settings-grid">
         <Panel
@@ -1537,6 +1490,140 @@ function AccountsSettings() {
         (برای نمونه Cloudflare D1 یا Workers) راه‌اندازی شود
       </Notice>
     </div>
+  );
+}
+
+/* ------------------------- Accounts directory (admin) ------------------------- */
+
+function AccountsDirectory() {
+  const [accounts, setAccounts] = useState<AccountDirectoryEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showPasswords, setShowPasswords] = useState(true);
+  const [busyUser, setBusyUser] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function load() {
+    try {
+      const list = await fetchAccountDirectory();
+      setAccounts(list);
+      setError('');
+    } catch {
+      setError('دریافت فهرست حساب‌ها ممکن نشد فقط مدیر به این بخش دسترسی دارد');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function handleSetPassword(account: AccountDirectoryEntry) {
+    const next = window.prompt(
+      `رمز جدید برای ${account.name} با نام کاربری ${account.username} حداقل ۶ کاراکتر`,
+    );
+    if (next === null) return;
+    if (next.length < 6) {
+      setNotice('رمز جدید باید حداقل ۶ کاراکتر باشد');
+      return;
+    }
+    setBusyUser(account.username);
+    try {
+      await setAccountPassword(account.username, next);
+      await load();
+      setNotice(`رمز عبور ${account.name} عوض شد`);
+    } catch {
+      setNotice('تغییر رمز ممکن نشد دوباره تلاش کنید');
+    } finally {
+      setBusyUser('');
+    }
+  }
+
+  return (
+    <Panel
+      title="نام کاربری و رمز عبور همهٔ حساب‌ها"
+      subtitle="این جدول فقط برای مدیر نمایش داده می‌شود و رمزها فقط در سرور رمزگشایی می‌شوند"
+      action={
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => setShowPasswords((prev) => !prev)}
+        >
+          {showPasswords ? <EyeOff size={16} /> : <Eye size={16} />}
+          {showPasswords ? 'پنهان کردن رمزها' : 'نمایش رمزها'}
+        </button>
+      }
+    >
+      {notice && <Notice tone="success">{notice}</Notice>}
+      {error && <Notice tone="warning">{error}</Notice>}
+      {loading ? (
+        <p className="settings-text">در حال دریافت حساب‌ها…</p>
+      ) : accounts.length === 0 ? (
+        <p className="settings-text">حسابی یافت نشد</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>نقش</th>
+                <th>نام</th>
+                <th>نام کاربری</th>
+                <th>رمز عبور</th>
+                <th>تغییر رمز</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((account) => (
+                <tr key={account.id}>
+                  <td>
+                    <Badge tone={roleTone[account.role]}>
+                      {ROLE_LABELS[account.role]}
+                    </Badge>
+                  </td>
+                  <td>
+                    <span className="person-cell">
+                      <span className="avatar avatar--xs">
+                        {account.name.charAt(0)}
+                      </span>
+                      <span>
+                        <strong>{account.name}</strong>
+                        <small>{account.title}</small>
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <code className="cred-chip" dir="ltr">
+                      {account.username}
+                    </code>
+                  </td>
+                  <td>
+                    <code className="cred-chip" dir={showPasswords ? 'ltr' : undefined}>
+                      {showPasswords ? account.password ?? 'نامشخص' : '••••••••'}
+                    </code>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      disabled={busyUser === account.username}
+                      onClick={() => void handleSetPassword(account)}
+                    >
+                      <KeyRound size={16} />
+                      {busyUser === account.username ? 'در حال ذخیره…' : 'تغییر رمز'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="panel-footnote">
+        <CheckCircle2 size={15} />
+        هر کاربر با ورود به پنل خودش می‌تواند رمز عبورش را عوض کند
+      </div>
+    </Panel>
   );
 }
 

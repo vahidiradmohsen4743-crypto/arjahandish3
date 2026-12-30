@@ -5,6 +5,7 @@ import type {
   ExamSample,
   MediaItem,
   MediaKind,
+  Role,
   Term,
 } from '../types';
 
@@ -169,17 +170,33 @@ export async function saveSchoolData(data: unknown): Promise<void> {
   await readJson<{ ok: boolean }>(response);
 }
 
-export async function fetchAccounts(): Promise<unknown[]> {
-  const response = await fetch(apiUrl('/api/accounts'), { cache: 'no-store' });
-  const payload = await readJson<unknown>(response);
-  return Array.isArray(payload) ? payload : [];
+export interface AccountDirectoryEntry {
+  id: string;
+  username: string;
+  role: Role;
+  name: string;
+  title: string;
+  profileId?: string;
+  password: string | null;
 }
 
-export async function saveAccounts(accounts: unknown[]): Promise<void> {
+/** Admin only: every account with its password, decrypted by the server. */
+export async function fetchAccountDirectory(): Promise<AccountDirectoryEntry[]> {
   const response = await fetch(apiUrl('/api/accounts'), {
+    cache: 'no-store',
+    credentials: 'include',
+  });
+  const payload = await readJson<unknown>(response);
+  return Array.isArray(payload) ? (payload as AccountDirectoryEntry[]) : [];
+}
+
+/** Admin only: set a new password for any account. */
+export async function setAccountPassword(username: string, password: string): Promise<void> {
+  const response = await fetch(apiUrl('/api/auth/admin/set-password'), {
     method: 'POST',
+    credentials: 'include',
     headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
-    body: JSON.stringify(accounts),
+    body: JSON.stringify({ username, password }),
   });
   await readJson<{ ok: boolean }>(response);
 }
