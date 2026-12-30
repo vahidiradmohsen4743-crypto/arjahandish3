@@ -17,6 +17,7 @@ import {
   LogIn,
   MapPin,
   Megaphone,
+  Pencil,
   Pin,
   PinOff,
   Plus,
@@ -28,6 +29,7 @@ import {
   TrendingUp,
   Upload,
   UsersRound,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -570,11 +572,98 @@ function AnnouncementsManager() {
 /* --------------------------------- Students -------------------------------- */
 
 function StudentsRoster() {
-  const { data, setStudentPhoto } = useData();
+  const { data, addStudent, updateStudent, deleteStudent, setStudentPhoto } =
+    useData();
   const [classFilter, setClassFilter] = useState('all');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
+  const [guardianChoice, setGuardianChoice] = useState('__new__');
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianRelation, setGuardianRelation] = useState('مادر');
+  const [guardianPhone, setGuardianPhone] = useState('');
+  const [message, setMessage] = useState<{
+    tone: 'success' | 'warning';
+    text: string;
+  } | null>(null);
+
   const students = data.students.filter(
     (student) => classFilter === 'all' || student.classId === classFilter,
   );
+
+  function resetForm() {
+    setEditingId(null);
+    setName('');
+    setClassId(data.classes[0]?.id ?? '');
+    setGuardianChoice('__new__');
+    setGuardianName('');
+    setGuardianRelation('مادر');
+    setGuardianPhone('');
+  }
+
+  function startEdit(student: (typeof data.students)[number]) {
+    setEditingId(student.id);
+    setName(student.name);
+    setClassId(student.classId);
+    setGuardianChoice(
+      data.guardians.some((item) => item.id === student.guardianId)
+        ? student.guardianId
+        : '__new__',
+    );
+    setGuardianName('');
+    setGuardianRelation('مادر');
+    setGuardianPhone('');
+    setMessage(null);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    const cleanName = name.trim();
+    if (cleanName.length < 3) {
+      setMessage({
+        tone: 'warning',
+        text: 'نام و نام خانوادگی دانش‌آموز را کامل بنویسید',
+      });
+      return;
+    }
+    if (!data.classes.some((item) => item.id === classId)) {
+      setMessage({ tone: 'warning', text: 'کلاس دانش‌آموز را انتخاب کنید' });
+      return;
+    }
+    const usingNewGuardian = guardianChoice === '__new__';
+    const cleanGuardian = guardianName.trim();
+    if (usingNewGuardian && cleanGuardian.length < 3) {
+      setMessage({
+        tone: 'warning',
+        text: 'نام ولی دانش‌آموز را کامل بنویسید یا یکی از ولی‌های موجود را انتخاب کنید',
+      });
+      return;
+    }
+    const input = usingNewGuardian
+      ? {
+          name: cleanName,
+          classId,
+          guardianName: cleanGuardian,
+          guardianRelation,
+          guardianPhone,
+        }
+      : { name: cleanName, classId, guardianId: guardianChoice };
+    if (editingId) {
+      updateStudent(editingId, input);
+      setMessage({
+        tone: 'success',
+        text: `اطلاعات دانش‌آموز «${cleanName}» ذخیره شد`,
+      });
+    } else {
+      addStudent(input);
+      setMessage({
+        tone: 'success',
+        text: `دانش‌آموز «${cleanName}» به فهرست اضافه شد`,
+      });
+    }
+    resetForm();
+  }
 
   return (
     <div className="page-stack">
@@ -586,9 +675,9 @@ function StudentsRoster() {
           </span>
           <h2>فهرست دانش‌آموزان مدرسه</h2>
           <p>
-            اطلاعات کلاس، ولی، معدل و حضور هر دانش‌آموز را ببینید برای تغییر
-            نمره یا حضور و غیاب، از تب‌های «ثبت نمرات» و «حضور و غیاب» استفاده
-            کنید
+            دانش‌آموز تازه اضافه کنید، نام، کلاس یا ولی او را ویرایش کنید یا از
+            فهرست حذفش کنید برای تغییر نمره یا حضور و غیاب، از تب‌های «ثبت
+            نمرات» و «حضور و غیاب» استفاده کنید
           </p>
         </div>
         <div className="page-head-chips">
@@ -598,6 +687,120 @@ function StudentsRoster() {
           </span>
         </div>
       </div>
+
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+
+      <Panel
+        title={editingId ? 'ویرایش دانش‌آموز' : 'افزودن دانش‌آموز'}
+        subtitle={
+          editingId
+            ? 'تغییرات را ذخیره کنید یا از ویرایش منصرف شوید'
+            : 'نام، کلاس و ولی دانش‌آموز را مشخص کنید'
+        }
+        action={
+          <span className="panel-icon panel-icon--gold">
+            {editingId ? <Pencil size={19} /> : <Plus size={19} />}
+          </span>
+        }
+      >
+        <form className="admin-form" onSubmit={handleSubmit} noValidate>
+          <div className="form-grid">
+            <label className="field">
+              <span className="field-label">نام و نام خانوادگی</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="مثلاً زهرا کریمی"
+                maxLength={60}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">کلاس</span>
+              <select
+                value={classId}
+                onChange={(event) => setClassId(event.target.value)}
+              >
+                {data.classes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">ولی دانش‌آموز</span>
+              <select
+                value={guardianChoice}
+                onChange={(event) => setGuardianChoice(event.target.value)}
+              >
+                <option value="__new__">ولی جدید</option>
+                {data.guardians.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.relation})
+                  </option>
+                ))}
+              </select>
+            </label>
+            {guardianChoice === '__new__' && (
+              <>
+                <label className="field">
+                  <span className="field-label">نام ولی</span>
+                  <input
+                    type="text"
+                    value={guardianName}
+                    onChange={(event) => setGuardianName(event.target.value)}
+                    placeholder="مثلاً زهرا کریمی"
+                    maxLength={60}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">نسبت</span>
+                  <input
+                    type="text"
+                    value={guardianRelation}
+                    onChange={(event) =>
+                      setGuardianRelation(event.target.value)
+                    }
+                    placeholder="مادر یا پدر"
+                    maxLength={20}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">تلفن ولی (اختیاری)</span>
+                  <input
+                    type="text"
+                    value={guardianPhone}
+                    onChange={(event) => setGuardianPhone(event.target.value)}
+                    placeholder="۰۹۱۲ ۱۲۳ ۴۵۶۷"
+                    dir="ltr"
+                    maxLength={20}
+                  />
+                </label>
+              </>
+            )}
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="btn btn--primary">
+              {editingId ? <Pencil size={18} /> : <Plus size={18} />}
+              {editingId ? 'ذخیرهٔ تغییرات' : 'افزودن دانش‌آموز'}
+            </button>
+            {editingId && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => {
+                  resetForm();
+                  setMessage(null);
+                }}
+              >
+                <X size={18} />
+                انصراف از ویرایش
+              </button>
+            )}
+          </div>
+        </form>
+      </Panel>
 
       <Panel
         title="فهرست کامل"
@@ -629,6 +832,7 @@ function StudentsRoster() {
                 <th>معدل کل</th>
                 <th>حضور</th>
                 <th>وضعیت</th>
+                <th aria-label="عملیات" />
               </tr>
             </thead>
             <tbody>
@@ -671,6 +875,41 @@ function StudentsRoster() {
                     <td>{faPercent(attendanceInfo.rate)}</td>
                     <td>
                       <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </td>
+                    <td>
+                      <span style={{ display: 'inline-flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`ویرایش ${student.name}`}
+                          title="ویرایش دانش‌آموز"
+                          onClick={() => startEdit(student)}
+                        >
+                          <Pencil size={17} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn--danger"
+                          aria-label={`حذف ${student.name}`}
+                          title="حذف دانش‌آموز"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `دانش‌آموز «${student.name}» از فهرست حذف شود؟ نمره‌ها و حضور و غیاب او هم پاک می‌شود`,
+                              )
+                            ) {
+                              deleteStudent(student.id);
+                              if (editingId === student.id) resetForm();
+                              setMessage({
+                                tone: 'success',
+                                text: `دانش‌آموز «${student.name}» حذف شد`,
+                              });
+                            }
+                          }}
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </span>
                     </td>
                   </tr>
                 );

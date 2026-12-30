@@ -16,6 +16,7 @@ import type {
   ExamSample,
   Grade,
   GradeInput,
+  Guardian,
   MediaItem,
   MediaKind,
   SchoolData,
@@ -45,6 +46,9 @@ interface DataContextValue {
   deleteAttendance: (id: string) => void;
   addTeacher: (input: Omit<Teacher, 'id'>) => string;
   deleteTeacher: (id: string) => void;
+  addStudent: (input: StudentInput) => string;
+  updateStudent: (id: string, input: StudentInput) => void;
+  deleteStudent: (id: string) => void;
   setStudentPhoto: (studentId: string, photo: string | null) => void;
   setTeacherPhoto: (teacherId: string, photo: string | null) => void;
   updateSiteSettings: (settings: Partial<SiteSettings>) => void;
@@ -68,6 +72,15 @@ interface DataContextValue {
   deleteAnnouncement: (id: string) => void;
   togglePinned: (id: string) => void;
   resetData: () => void;
+}
+
+export interface StudentInput {
+  name: string;
+  classId: string;
+  guardianId?: string;
+  guardianName?: string;
+  guardianRelation?: string;
+  guardianPhone?: string;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -116,6 +129,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [exams, setExams] = useState<ExamSample[]>([]);
   const cloudReadyRef = useRef(false);
   const cloudLoadingRef = useRef(false);
+  const savingRef = useRef(false);
+  const pendingSaveRef = useRef<SchoolData | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -163,15 +178,33 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Save one request at a time so an older, slower save can never overwrite a newer change.
+  const saveLatest = useCallback(async (payload: SchoolData) => {
+    if (savingRef.current) {
+      pendingSaveRef.current = payload;
+      return;
+    }
+    savingRef.current = true;
+    let next: SchoolData | null = payload;
+    while (next) {
+      pendingSaveRef.current = null;
+      try {
+        await saveSchoolData(next);
+      } catch {
+        // Ignore cloud save errors.
+      }
+      next = pendingSaveRef.current;
+    }
+    savingRef.current = false;
+  }, []);
+
   useEffect(() => {
     if (!cloudReadyRef.current || cloudLoadingRef.current) return;
     const timer = window.setTimeout(() => {
-      saveSchoolData(data).catch(() => {
-        // Ignore cloud save errors.
-      });
+      void saveLatest(data);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [data]);
+  }, [data, saveLatest]);
 
   useEffect(() => {
     try {
@@ -283,6 +316,73 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setData((prev) => ({
       ...prev,
       teachers: prev.teachers.filter((teacher) => teacher.id !== id),
+    }));
+  }, []);
+
+  const addStudent = useCallback((input: StudentInput): string => {
+    const id = `s-${Date.now()}`;
+    setData((prev) => {
+      let guardians = prev.guardians;
+      let guardianId = input.guardianId ?? '';
+      const newGuardianName = (input.guardianName ?? '').trim();
+      if (!guardians.some((item) => item.id === guardianId) && newGuardianName) {
+        const guardian: Guardian = {
+          id: `p-${Date.now()}`,
+          name: newGuardianName,
+          relation: (input.guardianRelation ?? '').trim() || 'ولی',
+          phone: (input.guardianPhone ?? '').trim(),
+        };
+        guardians = [...guardians, guardian];
+        guardianId = guardian.id;
+      }
+      return {
+        ...prev,
+        guardians,
+        students: [
+          ...prev.students,
+          { id, name: input.name.trim(), classId: input.classId, guardianId },
+        ],
+      };
+    });
+    return id;
+  }, []);
+
+  const updateStudent = useCallback((id: string, input: StudentInput) => {
+    setData((prev) => {
+      let guardians = prev.guardians;
+      let guardianId = input.guardianId ?? '';
+      const newGuardianName = (input.guardianName ?? '').trim();
+      if (!guardians.some((item) => item.id === guardianId) && newGuardianName) {
+        const guardian: Guardian = {
+          id: `p-${Date.now()}`,
+          name: newGuardianName,
+          relation: (input.guardianRelation ?? '').trim() || 'ولی',
+          phone: (input.guardianPhone ?? '').trim(),
+        };
+        guardians = [...guardians, guardian];
+        guardianId = guardian.id;
+      } else if (!guardianId) {
+        const current = prev.students.find((item) => item.id === id);
+        guardianId = current?.guardianId ?? '';
+      }
+      return {
+        ...prev,
+        guardians,
+        students: prev.students.map((student) =>
+          student.id === id
+            ? { ...student, name: input.name.trim(), classId: input.classId, guardianId }
+            : student,
+        ),
+      };
+    });
+  }, []);
+
+  const deleteStudent = useCallback((id: string) => {
+    setData((prev) => ({
+      ...prev,
+      students: prev.students.filter((student) => student.id !== id),
+      grades: prev.grades.filter((grade) => grade.studentId !== id),
+      attendance: prev.attendance.filter((record) => record.studentId !== id),
     }));
   }, []);
 
@@ -429,6 +529,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteAttendance,
       addTeacher,
       deleteTeacher,
+      addStudent,
+      updateStudent,
+      deleteStudent,
       setStudentPhoto,
       setTeacherPhoto,
       updateSiteSettings,
@@ -452,6 +555,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteAttendance,
       addTeacher,
       deleteTeacher,
+      addStudent,
+      updateStudent,
+      deleteStudent,
       setStudentPhoto,
       setTeacherPhoto,
       updateSiteSettings,
