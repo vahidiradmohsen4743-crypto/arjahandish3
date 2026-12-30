@@ -8,13 +8,14 @@ import {
   type ReactNode,
 } from 'react';
 import { fetchLoginLog } from '../lib/library';
+import { apiUrl } from '../lib/api';
 import {
   readLoginLog,
   type LoginRecord,
 } from '../lib/loginLog';
 import type { Role, User } from '../types';
 
-const API_BASE = '/api';
+const API_BASE = apiUrl('/api');
 
 interface AuthContextValue {
   user: User | null;

@@ -7,6 +7,7 @@ interface Env {
   GITHUB_REPO: string;
   STORAGE_BRANCH: string;
   JWT_SECRET?: string;
+  ALLOWED_ORIGINS?: string;
 }
 
 interface Ctx {
@@ -1029,14 +1030,20 @@ async function handleFile(
   return new Response(upstream.body, { status: upstream.status, headers: out });
 }
 
-function isAllowedWrite(request: Request): boolean {
+function isAllowedWrite(request: Request, env: Env): boolean {
   if (request.headers.get('x-arja-client') !== 'arja-andish-3') return false;
   const origin = request.headers.get('origin');
   if (!origin) return true;
   try {
     const source = new URL(origin);
     const host = new URL(request.url).hostname;
+    const extraOrigins = (env.ALLOWED_ORIGINS ?? '')
+      .split(',')
+      .map((item) => item.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
     return (
+      extraOrigins.includes('*') ||
+      extraOrigins.some((item) => item === origin || item === source.hostname) ||
       source.hostname === host ||
       source.hostname === 'localhost' ||
       source.hostname === '127.0.0.1' ||
@@ -1069,7 +1076,7 @@ export async function onRequest(context: Ctx): Promise<Response> {
     if (method === 'GET' && parts.length === 2 && parts[0] === 'files') {
       return await handleFile(env, request, parts[1]);
     }
-    if (method !== 'GET' && !isAllowedWrite(request)) {
+    if (method !== 'GET' && !isAllowedWrite(request, env)) {
       return errorJson('forbidden', 403);
     }
     if (method === 'POST' && parts.length === 1 && parts[0] === 'media') {

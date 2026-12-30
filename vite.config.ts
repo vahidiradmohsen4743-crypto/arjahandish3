@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react';
 import { weglotPlugin } from '@weglot/translate-react/vite';
 
 export default defineConfig(({ mode }) => {
-  const { WEGLOT_API_KEY } = loadEnv(mode, '.', '');
+  const { WEGLOT_API_KEY, API_PROXY_TARGET } = loadEnv(mode, '.', '');
   const apiProxy = {
     '/api': {
-      target: 'https://arjahandish3.ir',
+      target: API_PROXY_TARGET || 'https://arjahandish3.ir',
       changeOrigin: true,
     },
   };

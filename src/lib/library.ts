@@ -8,9 +8,16 @@ import type {
   Term,
 } from '../types';
 
-/** Shared client for the Cloudflare Pages Functions API (GitHub-backed storage). */
+/** Shared client for the site API (Cloudflare Pages Functions or the standalone server in server/api-server.mjs). */
+
+import { apiUrl } from './api';
 
 const CLIENT_HEADERS = { 'x-arja-client': 'arja-andish-3' };
+
+/** Records carry `/api/files/...` paths; point them at the API server when it is on another origin. */
+function withApiSrc<T extends { src?: string }>(item: T): T {
+  return item.src ? { ...item, src: apiUrl(item.src) } : item;
+}
 
 async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -31,11 +38,11 @@ export interface LibrarySnapshot {
 }
 
 export async function fetchLibrary(): Promise<LibrarySnapshot> {
-  const response = await fetch('/api/library', { cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/library'), { cache: 'no-store' });
   const payload = await readJson<Partial<LibrarySnapshot>>(response);
   return {
-    media: Array.isArray(payload.media) ? payload.media : [],
-    exams: Array.isArray(payload.exams) ? payload.exams : [],
+    media: Array.isArray(payload.media) ? payload.media.map(withApiSrc) : [],
+    exams: Array.isArray(payload.exams) ? payload.exams.map(withApiSrc) : [],
   };
 }
 
@@ -48,16 +55,16 @@ export async function uploadMedia(input: {
   body.append('file', input.file);
   body.append('kind', input.kind);
   body.append('caption', input.caption);
-  const response = await fetch('/api/media', {
+  const response = await fetch(apiUrl('/api/media'), {
     method: 'POST',
     headers: CLIENT_HEADERS,
     body,
   });
-  return readJson<MediaItem>(response);
+  return withApiSrc(await readJson<MediaItem>(response));
 }
 
 export async function deleteMediaItem(id: string): Promise<void> {
-  const response = await fetch(`/api/media/${encodeURIComponent(id)}`, {
+  const response = await fetch(apiUrl(`/api/media/${encodeURIComponent(id)}`), {
     method: 'DELETE',
     headers: CLIENT_HEADERS,
   });
@@ -85,16 +92,16 @@ export async function uploadExam(input: {
   body.append('note', input.note);
   body.append('uploaderId', input.uploaderId);
   body.append('uploaderName', input.uploaderName);
-  const response = await fetch('/api/exams', {
+  const response = await fetch(apiUrl('/api/exams'), {
     method: 'POST',
     headers: CLIENT_HEADERS,
     body,
   });
-  return readJson<ExamSample>(response);
+  return withApiSrc(await readJson<ExamSample>(response));
 }
 
 export async function deleteExamItem(id: string): Promise<void> {
-  const response = await fetch(`/api/exams/${encodeURIComponent(id)}`, {
+  const response = await fetch(apiUrl(`/api/exams/${encodeURIComponent(id)}`), {
     method: 'DELETE',
     headers: CLIENT_HEADERS,
   });
@@ -102,16 +109,16 @@ export async function deleteExamItem(id: string): Promise<void> {
 }
 
 export async function fetchArticles(): Promise<BlogArticleSummary[]> {
-  const response = await fetch('/api/articles', { cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/articles'), { cache: 'no-store' });
   const payload = await readJson<{ articles?: BlogArticleSummary[] }>(response);
-  return Array.isArray(payload.articles) ? payload.articles : [];
+  return Array.isArray(payload.articles) ? payload.articles.map(withApiSrc) : [];
 }
 
 export async function fetchArticle(id: string): Promise<BlogArticle> {
-  const response = await fetch(`/api/articles/${encodeURIComponent(id)}`, {
+  const response = await fetch(apiUrl(`/api/articles/${encodeURIComponent(id)}`), {
     cache: 'no-store',
   });
-  return readJson<BlogArticle>(response);
+  return withApiSrc(await readJson<BlogArticle>(response));
 }
 
 export async function uploadArticle(input: {
@@ -131,16 +138,16 @@ export async function uploadArticle(input: {
   body.append('content', input.content);
   body.append('authorId', input.authorId);
   body.append('authorName', input.authorName);
-  const response = await fetch('/api/articles', {
+  const response = await fetch(apiUrl('/api/articles'), {
     method: 'POST',
     headers: CLIENT_HEADERS,
     body,
   });
-  return readJson<BlogArticle>(response);
+  return withApiSrc(await readJson<BlogArticle>(response));
 }
 
 export async function deleteArticle(id: string): Promise<void> {
-  const response = await fetch(`/api/articles/${encodeURIComponent(id)}`, {
+  const response = await fetch(apiUrl(`/api/articles/${encodeURIComponent(id)}`), {
     method: 'DELETE',
     headers: CLIENT_HEADERS,
   });
@@ -148,13 +155,13 @@ export async function deleteArticle(id: string): Promise<void> {
 }
 
 export async function fetchSchoolData(): Promise<unknown> {
-  const response = await fetch('/api/data', { cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/data'), { cache: 'no-store' });
   if (response.status === 404) return null;
   return readJson<unknown>(response);
 }
 
 export async function saveSchoolData(data: unknown): Promise<void> {
-  const response = await fetch('/api/data', {
+  const response = await fetch(apiUrl('/api/data'), {
     method: 'POST',
     headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -163,13 +170,13 @@ export async function saveSchoolData(data: unknown): Promise<void> {
 }
 
 export async function fetchAccounts(): Promise<unknown[]> {
-  const response = await fetch('/api/accounts', { cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/accounts'), { cache: 'no-store' });
   const payload = await readJson<unknown>(response);
   return Array.isArray(payload) ? payload : [];
 }
 
 export async function saveAccounts(accounts: unknown[]): Promise<void> {
-  const response = await fetch('/api/accounts', {
+  const response = await fetch(apiUrl('/api/accounts'), {
     method: 'POST',
     headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(accounts),
@@ -178,13 +185,13 @@ export async function saveAccounts(accounts: unknown[]): Promise<void> {
 }
 
 export async function fetchLoginLog(): Promise<unknown[]> {
-  const response = await fetch('/api/loginlog', { cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/loginlog'), { cache: 'no-store' });
   const payload = await readJson<unknown>(response);
   return Array.isArray(payload) ? payload : [];
 }
 
 export async function appendCloudLoginLog(entry: unknown): Promise<void> {
-  const response = await fetch('/api/loginlog', {
+  const response = await fetch(apiUrl('/api/loginlog'), {
     method: 'POST',
     headers: { ...CLIENT_HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(entry),
