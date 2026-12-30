@@ -5,9 +5,11 @@ import {
   Download,
   FileText,
   Info,
+  Pencil,
   Plus,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
 import { makeAvatarPhoto } from '../../../lib/photo';
@@ -73,6 +75,8 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
   const [filterClass, setFilterClass] = useState('all');
   const [filterSubject, setFilterSubject] = useState('all');
   const [showAll, setShowAll] = useState(false);
+  const [editingGradeId, setEditingGradeId] = useState<string | null>(null);
+  const [editingOriginalKey, setEditingOriginalKey] = useState<string | null>(null);
 
   const classStudentsList = data.students.filter(
     (student) => student.classId === classId,
@@ -93,6 +97,27 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
     setMessage(null);
   }
 
+  function startEdit(grade: (typeof data.grades)[number]) {
+    const student = data.students.find((item) => item.id === grade.studentId);
+    setEditingGradeId(grade.id);
+    setEditingOriginalKey(grade.id);
+    setClassId(student?.classId ?? classId);
+    setStudentId(grade.studentId);
+    setSubjectId(grade.subjectId);
+    setTerm(grade.term);
+    setScore(String(grade.score));
+    setNote(grade.note ?? '');
+    setMessage(null);
+  }
+
+  function cancelEdit() {
+    setEditingGradeId(null);
+    setEditingOriginalKey(null);
+    setScore('');
+    setNote('');
+    setMessage(null);
+  }
+
   function handleSubmit() {
     setMessage(null);
     if (!studentId || !subjectId) {
@@ -108,6 +133,11 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
       return;
     }
 
+    const newId = `g-${studentId}-${subjectId}-${term}`;
+    if (editingGradeId && editingOriginalKey && editingGradeId !== newId) {
+      deleteGrade(editingGradeId);
+    }
+
     const result = upsertGrade({
       studentId,
       subjectId,
@@ -118,10 +148,12 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
     });
     setMessage({
       tone: 'success',
-      text: `${result === 'updated' ? 'نمره به‌روزرسانی شد' : 'نمره ثبت شد'}: ${selectedSubject?.name} · ${selectedStudent?.name} · ${faScore(parsed)}`,
+      text: `${editingGradeId ? 'نمره ویرایش شد' : result === 'updated' ? 'نمره به‌روزرسانی شد' : 'نمره ثبت شد'}: ${selectedSubject?.name} · ${selectedStudent?.name} · ${faScore(parsed)}`,
     });
     setScore('');
     setNote('');
+    setEditingGradeId(null);
+    setEditingOriginalKey(null);
   }
 
   function downloadTemplate() {
@@ -310,11 +342,15 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
 
       <div className="work-grid">
         <Panel
-          title="ثبت نمره"
-          subtitle="دانش‌آموز و درس را انتخاب کنید و نمره را بنویسید"
+          title={editingGradeId ? 'ویرایش نمره' : 'ثبت نمره'}
+          subtitle={
+            editingGradeId
+              ? 'تغییرات را ذخیره کنید یا از ویرایش منصرف شوید'
+              : 'دانش‌آموز و درس را انتخاب کنید و نمره را بنویسید'
+          }
           action={
             <span className="panel-icon panel-icon--coral">
-              <Plus size={19} />
+              {editingGradeId ? <Pencil size={19} /> : <Plus size={19} />}
             </span>
           }
         >
@@ -413,9 +449,23 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
 
           <div className="form-actions">
             <button type="button" className="btn btn--primary" onClick={handleSubmit}>
-              <Plus size={18} />
-              {existing ? 'به‌روزرسانی نمره' : 'ثبت نمره'}
+              {editingGradeId ? <Pencil size={18} /> : <Plus size={18} />}
+              {editingGradeId
+                ? 'ذخیرهٔ تغییرات'
+                : existing
+                  ? 'به‌روزرسانی نمره'
+                  : 'ثبت نمره'}
             </button>
+            {editingGradeId && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={cancelEdit}
+              >
+                <X size={18} />
+                انصراف از ویرایش
+              </button>
+            )}
             <span className="form-footnote">
               ثبت‌کننده: {actorName}
             </span>
@@ -578,7 +628,7 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
                   <th>نمره</th>
                   <th>توضیح</th>
                   <th>آخرین ویرایش</th>
-                  <th aria-label="عملیات" />
+                  <th>عملیات</th>
                 </tr>
               </thead>
               <tbody>
@@ -624,22 +674,34 @@ export function GradesManager({ teacher, admin = false }: GradesManagerProps) {
                       <td className="muted">{grade.note || '—'}</td>
                       <td className="muted nowrap">{faDate(grade.updatedAt)}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="icon-btn icon-btn--danger"
-                          aria-label={`حذف نمرهٔ ${subject?.name} برای ${student?.name}`}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `نمرهٔ ${subject?.name} برای ${student?.name} حذف شود؟`,
-                              )
-                            ) {
-                              deleteGrade(grade.id);
-                            }
-                          }}
-                        >
-                          <Trash2 size={17} />
-                        </button>
+                        <span style={{ display: 'inline-flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            aria-label={`ویرایش نمرهٔ ${subject?.name} برای ${student?.name}`}
+                            title="ویرایش نمره"
+                            onClick={() => startEdit(grade)}
+                          >
+                            <Pencil size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--danger"
+                            aria-label={`حذف نمرهٔ ${subject?.name} برای ${student?.name}`}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `نمرهٔ ${subject?.name} برای ${student?.name} حذف شود؟`,
+                                )
+                              ) {
+                                deleteGrade(grade.id);
+                                if (editingGradeId === grade.id) cancelEdit();
+                              }
+                            }}
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        </span>
                       </td>
                     </tr>
                   );

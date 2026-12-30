@@ -804,7 +804,7 @@ function StudentsRoster() {
 
       <Panel
         title="فهرست کامل"
-        subtitle="اطلاعات از داده‌های نمایشی همین مرورگر خوانده می‌شود"
+        subtitle="برای ویرایش یا حذف هر دانش‌آموز، از دکمه‌های ستون «عملیات» در انتهای همان ردیف استفاده کنید"
         action={
           <label className="inline-field">
             <span>کلاس</span>
@@ -823,7 +823,7 @@ function StudentsRoster() {
         }
       >
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table roster-table">
             <thead>
               <tr>
                 <th>دانش‌آموز</th>
@@ -832,7 +832,7 @@ function StudentsRoster() {
                 <th>معدل کل</th>
                 <th>حضور</th>
                 <th>وضعیت</th>
-                <th aria-label="عملیات" />
+                <th>عملیات</th>
               </tr>
             </thead>
             <tbody>
